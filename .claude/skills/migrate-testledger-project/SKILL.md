@@ -6,15 +6,13 @@ description: Migrate a TestLedger project export into a QA test repo — from un
 # Migrate a TestLedger project to GitHub Actions
 
 You take one TestLedger export ZIP and produce a repo where the tests run in CI on
-Ubicloud and publish results to the TestLedger viewer. The person running this is
+GitHub-hosted runners and publish results to the TestLedger viewer. The person running this is
 a QA engineer who may never have set up a GitHub repo — never ask them to write
 YAML, a glob, or a git command; derive everything and show them what you did.
 
 Reference implementations (read before generating anything):
-- Boilerplate structure: `RingierIMU/growth-day-qa-cypress` / `-playwright`
+- Boilerplate structure: `MaxwellMaragia/cypress-tests-template` / `MaxwellMaragia/playwright-tests-template`
   (cells, tenants.json, reporting chain, `add-test-workflow` skill)
-- Migration reference: `RingierIMU/ritdu-jobs-cypress` (dispatch inputs,
-  env map, creds pattern)
 - Runbook: the migration guide PDF pinned in the QA stream channel — this
   skill automates its steps; where they disagree, the runbook wins.
 
@@ -67,15 +65,16 @@ and stop).
 
 **Otherwise, clone the template — the user confirms, never chooses blind.**
 The detected (or converged-target) framework picks it: Cypress →
-`RingierIMU/growth-day-qa-cypress`, Playwright → `-playwright`. Say which and
+`MaxwellMaragia/cypress-tests-template`, Playwright →
+`MaxwellMaragia/playwright-tests-template`. Say which and
 why, get a yes, then create the team repo from it (name:
-`ritdu-<product>-<framework>`, private, under RingierIMU):
-`gh repo create RingierIMU/<name> --template RingierIMU/growth-day-qa-<fw> --private --clone`
+`<product>-<framework>`, under the user's own org or account — ask which):
+`gh repo create <owner>/<name> --template MaxwellMaragia/<fw>-tests-template --private --clone`
 (`--clone` matters: without it only the remote is created and you'd keep
 working in the wrong directory — `cd` into the fresh clone before anything
 else. If the template flag fails because the repo isn't marked as a GitHub
 template, clone + push to a fresh repo instead). The template brings
-hardened workflows, Ubicloud, the reporting chain and Slack (channel
+hardened workflows, the runner setup, the reporting chain and Slack (channel
 variable) — never overwrite the template's `.github/` with exported files.
 
 **Then import the export into the clone — explicitly, file by file:**
@@ -287,8 +286,7 @@ Each TestLedger plan becomes ONE of two things, and the mapping is mechanical:
      any test failed (a pass-on-retry keeps its video — flaky is evidence).
      **Cypress keeps ONE handler per event**, so if anything else in
      `setupNodeEvents` already registers `after:spec`, chain onto it rather
-     than replacing it. Reference implementation:
-     ritdu-jobradar24-cypress `cypress.config.js`.
+     than replacing it.
      Also set `artifacts-upload: all` on the publisher step: its default
      (`failed`, a run-level gate) skips upload on green runs — which
      silently drops the flaky pass-on-retry videos the runner kept.

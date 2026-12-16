@@ -23,10 +23,10 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT = fileURLToPath(new URL('./build-ref-context.mjs', import.meta.url));
 
 const STAGING_RELEASE = `GIT_COMMIT=5f8a75f513becdb3e18e11bd1b3b2db1ccd59817
-BUILD_URL=https://github.com/RingierIMU/ritdu-jobs/actions/runs/35735817094
+BUILD_URL=https://github.com/acme/web-app/actions/runs/35735817094
 CHANGE_AUTHOR=heshamelmasry77
 CHANGE_TITLE=JOBS12217 TATC Company Page  company name changes to the SEO title after saving the admin form
-CHANGE_URL=https://github.com/RingierIMU/ritdu-jobs/pull/9265
+CHANGE_URL=https://github.com/acme/web-app/pull/9265
 IMAGE_TAG=pr-9265-20260922134902
 START_TIME=2026-09-23T12:33:15Z`;
 

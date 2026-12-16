@@ -1,5 +1,5 @@
 {
-  "name": "growth-day-qa-playwright",
+  "name": "playwright-tests-template",
   "version": "1.0.0",
   "description": "Playwright E2E test suite template",
   "private": true,

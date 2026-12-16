@@ -16,6 +16,15 @@ heading replaces Unreleased.
 
 ## Unreleased
 
+- **GitHub-hosted runners.** Every cell, the on-demand workflow and the
+  failed-rerun template now run on `ubuntu-latest` instead of
+  `ubicloud-standard-2`, so a fresh repo runs with no runner provider set up.
+  `.github/actionlint.yaml` (which only declared the Ubicloud label) is gone.
+  **Action:** if you use Ubicloud or another custom runner, put your label back
+  in the `runs-on:` line of each cell.
+- **No org-specific naming left.** The PAT-name suggestion no longer strips a
+  `ritdu-` prefix (long names are simply truncated to 40 characters), and the
+  package names are now `cypress-tests-template` / `playwright-tests-template`.
 - **Yuvee is now TestLedger.** Every reference is renamed, settings included:
   `TESTLEDGER_API_URL` and `TESTLEDGER_PROJECT_ID` (variables),
   `TESTLEDGER_TOKEN` (secret). The publish step uses

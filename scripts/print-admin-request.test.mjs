@@ -68,34 +68,34 @@ function run({ remote, originHead, githubRepository, userName = 'Test QA', gitRe
 }
 
 test('an ssh remote yields the org/repo pair', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/ritdu-jobradar24-cypress.git' });
-  assert.match(out, /^REPO: RingierIMU\/ritdu-jobradar24-cypress$/m);
+  const out = run({ remote: 'git@github.com:acme/webshop-checkout-cypress.git' });
+  assert.match(out, /^REPO: acme\/webshop-checkout-cypress$/m);
 });
 
 test('an https remote yields the same pair, with or without .git', () => {
   for (const remote of [
-    'https://github.com/RingierIMU/ritdu-jobradar24-cypress.git',
-    'https://github.com/RingierIMU/ritdu-jobradar24-cypress',
+    'https://github.com/acme/webshop-checkout-cypress.git',
+    'https://github.com/acme/webshop-checkout-cypress',
   ]) {
-    assert.match(run({ remote }), /^REPO: RingierIMU\/ritdu-jobradar24-cypress$/m, remote);
+    assert.match(run({ remote }), /^REPO: acme\/webshop-checkout-cypress$/m, remote);
   }
 });
 
 test('GITHUB_REPOSITORY beats the remote, so a run inside Actions is right', () => {
   const out = run({
-    remote: 'git@github.com:RingierIMU/from-the-remote.git',
-    githubRepository: 'RingierIMU/from-the-env',
+    remote: 'git@github.com:acme/from-the-remote.git',
+    githubRepository: 'acme/from-the-env',
   });
-  assert.match(out, /^REPO: RingierIMU\/from-the-env$/m);
+  assert.match(out, /^REPO: acme\/from-the-env$/m);
   assert.doesNotMatch(out, /from-the-remote/);
 });
 
 test('the doc link points at the default branch, never the working branch', () => {
   const out = run({
-    remote: 'git@github.com:RingierIMU/growth-day-qa-cypress.git',
+    remote: 'git@github.com:acme/cypress-tests-template.git',
     originHead: 'trunk',
   });
-  assert.match(out, /^Steps: https:\/\/github\.com\/RingierIMU\/growth-day-qa-cypress\/blob\/trunk\/docs\/qa-secrets-admin-setup\.md$/m);
+  assert.match(out, /^Steps: https:\/\/github\.com\/acme\/cypress-tests-template\/blob\/trunk\/docs\/qa-secrets-admin-setup\.md$/m);
   // 'working-branch' is checked out in the fixture. If it ever reaches the
   // link, an admin clicking it in Slack gets a 404 the moment the branch is
   // deleted after merge.
@@ -103,17 +103,17 @@ test('the doc link points at the default branch, never the working branch', () =
 });
 
 test('no origin/HEAD falls back to main rather than to nothing', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/growth-day-qa-cypress.git' });
+  const out = run({ remote: 'git@github.com:acme/cypress-tests-template.git' });
   assert.match(out, /\/blob\/main\/docs\/qa-secrets-admin-setup\.md$/m);
 });
 
 test('the author line comes from git config', () => {
-  assert.match(run({ remote: 'git@github.com:RingierIMU/x.git', userName: 'Ada Lovelace' }),
+  assert.match(run({ remote: 'git@github.com:acme/x.git', userName: 'Ada Lovelace' }),
     /^ASKED BY: Ada Lovelace$/m);
 });
 
 test('a missing name leaves a placeholder, not a blank line', () => {
-  assert.match(run({ remote: 'git@github.com:RingierIMU/x.git', userName: null }),
+  assert.match(run({ remote: 'git@github.com:acme/x.git', userName: null }),
     /^ASKED BY: <YOUR NAME>$/m);
 });
 
@@ -129,7 +129,7 @@ test('outside a git repo it still prints, so nobody sees a stack trace', () => {
 });
 
 test('the ask names both jobs and never asks for the token value', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/x.git' });
+  const out = run({ remote: 'git@github.com:acme/x.git' });
   assert.match(out, /Pending requests/);
   assert.match(out, /SLACK_BOT_TOKEN/);
   assert.match(out, /^Hi 👋$/m);
@@ -139,55 +139,46 @@ test('the ask names both jobs and never asks for the token value', () => {
 });
 
 test('a piped run takes the conventional token name instead of prompting', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/growth-day-qa-cypress.git' });
-  assert.match(out, /^ {5}qa-workflow-gen-growth-day-qa-cypress$/m);
+  const out = run({ remote: 'git@github.com:acme/cypress-tests-template.git' });
+  assert.match(out, /^ {5}qa-workflow-gen-cypress-tests-template$/m);
 });
 
 test('--pat-name is used verbatim', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/x.git', patName: 'qa-workflow-gen-something-else' });
+  const out = run({ remote: 'git@github.com:acme/x.git', patName: 'qa-workflow-gen-something-else' });
   assert.match(out, /^ {5}qa-workflow-gen-something-else$/m);
   assert.doesNotMatch(out, /qa-workflow-gen-x$/m);
 });
 
 test('a bare argument works too, for muscle memory', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/x.git', args: ['from-a-bare-arg'] });
+  const out = run({ remote: 'git@github.com:acme/x.git', args: ['from-a-bare-arg'] });
   assert.match(out, /^ {5}from-a-bare-arg$/m);
 });
 
 test('PAT_NAME is honoured, and the flag beats it', () => {
-  assert.match(run({ remote: 'git@github.com:RingierIMU/x.git', patNameEnv: 'from-the-env' }),
+  assert.match(run({ remote: 'git@github.com:acme/x.git', patNameEnv: 'from-the-env' }),
     /^ {5}from-the-env$/m);
-  const both = run({ remote: 'git@github.com:RingierIMU/x.git', patNameEnv: 'from-the-env', patName: 'from-the-flag' });
+  const both = run({ remote: 'git@github.com:acme/x.git', patNameEnv: 'from-the-env', patName: 'from-the-flag' });
   assert.match(both, /^ {5}from-the-flag$/m);
   assert.doesNotMatch(both, /from-the-env/);
 });
 
 test('an empty PAT_NAME falls back rather than printing a blank name', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/x.git', patNameEnv: '   ' });
+  const out = run({ remote: 'git@github.com:acme/x.git', patNameEnv: '   ' });
   assert.match(out, /^ {5}qa-workflow-gen-x$/m);
 });
 
 // GitHub caps PAT names at 40 chars (prefix costs 16). The default name must
-// shorten deterministically: drop "ritdu-" first, then truncate — and a name
-// exactly at the cap must pass through untouched.
-test('an overlong ritdu- repo drops the prefix to fit the 40-char cap', () => {
-  // ritdu-imobiliare-portal-cypress = 31 chars -> 47 with prefix; sans ritdu- = 41 -> still 41, truncated to 40
-  const out = run({ remote: 'git@github.com:RingierIMU/ritdu-imobiliare-portal-cypress.git' });
-  const m = out.match(/^ {5}(qa-workflow-gen-\S+)$/m);
-  assert.ok(m, 'no suggested name printed');
-  assert.ok(m[1].length <= 40, `name over cap: ${m[1]} (${m[1].length})`);
-  assert.match(m[1], /^qa-workflow-gen-imobiliare-portal-cyp/);
-});
-
-test('an overlong non-ritdu repo truncates to the cap', () => {
-  const out = run({ remote: 'git@github.com:RingierIMU/a-very-long-repository-name-without-prefix.git' });
+// shorten deterministically by truncating — and a name exactly at the cap
+// must pass through untouched.
+test('an overlong repo name truncates to the cap', () => {
+  const out = run({ remote: 'git@github.com:acme/a-very-long-repository-name-without-prefix.git' });
   const m = out.match(/^ {5}(qa-workflow-gen-\S+)$/m);
   assert.ok(m, 'no suggested name printed');
   assert.equal(m[1].length, 40);
 });
 
 test('a name exactly at the 40-char boundary is untouched', () => {
-  // 16 (prefix) + 24 = 40: ritdu-jobradar24-cypress is exactly 24 chars.
-  const out = run({ remote: 'git@github.com:RingierIMU/ritdu-jobradar24-cypress.git' });
-  assert.match(out, /^ {5}qa-workflow-gen-ritdu-jobradar24-cypress$/m);
+  // 16 (prefix) + 24 = 40: webshop-checkout-cypress is exactly 24 chars.
+  const out = run({ remote: 'git@github.com:acme/webshop-checkout-cypress.git' });
+  assert.match(out, /^ {5}qa-workflow-gen-webshop-checkout-cypress$/m);
 });

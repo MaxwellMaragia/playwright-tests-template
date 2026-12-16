@@ -21,7 +21,7 @@ concurrency:
 jobs:
   test:
     name: failed-<<CELL>>
-    runs-on: ubicloud-standard-2
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       # Per-tenant base URL overrides, optional. Unset repo variables arrive as

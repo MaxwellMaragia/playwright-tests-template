@@ -507,7 +507,7 @@ concurrency:
 jobs:
   test:
     name: {{CELL}}
-    runs-on: ubicloud-standard-2
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       # Per-tenant base URL overrides, optional. Unset repo variables arrive as
@@ -722,9 +722,8 @@ If any line uses `!(...)`, insert `shopt -s extglob` as the first line of the
 actionlint .github/workflows/<cell>-tests.yml
 ```
 
-Run it from the repo root. `.github/actionlint.yaml` declares the
-`ubicloud-standard-2` runner label; run it from anywhere else and you get a
-bogus "label is unknown" error.
+Run it from the repo root, so it picks up the repo's `.github/actionlint.yaml`
+if one exists (needed only if you switch cells to a custom runner label).
 
 A correct file from this template lints clean, with zero findings.
 

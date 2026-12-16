@@ -128,7 +128,7 @@ deliberately not renamed (renaming breaks the failed-rerun listener entry).
 ## CI layout — 3 cells
 
 `smoke × (bm | brk)` at desktop, one scheduled workflow each, plus one mobile
-cell — all on `ubicloud-standard-2` runners. A cell runs `tests/smoke/` against
+cell — all on GitHub-hosted `ubuntu-latest` runners. A cell runs `tests/smoke/` against
 `--project=<tenant>`. Folder paths end in `/`: Playwright matches each path as
 a pattern, so `tests/smoke` would also run any `tests/smoke*/` sibling.
 

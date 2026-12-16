@@ -46,14 +46,11 @@ const doc = `https://github.com/${repo}/blob/${branch}/docs/qa-secrets-admin-set
 // common case is one Enter, and so the names in the admin's approval queue stay
 // predictable.
 // GitHub caps PAT names at 40 chars; the prefix costs 16, so repo names over
-// 24 chars would be rejected at token creation. Shorten deterministically:
-// drop the org-conventional "ritdu-" prefix first, then truncate. The QA must
+// 24 chars would be rejected at token creation. Shorten deterministically by
+// truncating to the cap. The QA must
 // create the PAT with EXACTLY the printed name so the approval queue matches.
 const PAT_NAME_MAX = 40;
-let repoPart = repo.split('/').pop();
-if (`qa-workflow-gen-${repoPart}`.length > PAT_NAME_MAX) {
-  repoPart = repoPart.replace(/^ritdu-/, '');
-}
+const repoPart = repo.split('/').pop();
 const suggested = `qa-workflow-gen-${repoPart}`.slice(0, PAT_NAME_MAX);
 
 // --pat-name=X, or the first bare argument, or PAT_NAME. Any of them skips the

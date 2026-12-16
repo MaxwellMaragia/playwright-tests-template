@@ -1,6 +1,0 @@
-# actionlint doesn't know third-party runner labels. We run the test cells on
-# Ubicloud (see plans/ — Ubicloud runner migration), so declare the labels here
-# or every workflow trips a false "label is unknown" error.
-self-hosted-runner:
-  labels:
-    - ubicloud-standard-2
