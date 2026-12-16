@@ -1,0 +1,161 @@
+name: token-expiry-check
+
+# Weekly check that WORKFLOW_GEN_TOKEN still works. Asks the GitHub API for this
+# repo with the token and reads the github-authentication-token-expiration
+# response header. Every run posts to Slack:
+#
+#   OK        quiet green status with the days left until expiry
+#   WARNING   the token expires in 7 days or less (loud, run goes red)
+#   CRITICAL  the secret is not set, the token is expired or revoked (401), or
+#             it cannot see this repo (403/404 — pending org approval or the
+#             wrong resource owner) (loud, run goes red)
+#
+# Nothing is stored between runs, so a CRITICAL alert repeats on every
+# scheduled run until the token is fixed. Any other non-2xx or a network error
+# fails the job WITHOUT a Slack post: a GitHub outage must not read as "your
+# token expired".
+
+on:
+  schedule:
+    - cron: "0 6 * * 2"  # Tuesdays 06:00 UTC (08:00 SAST)
+  workflow_dispatch:
+    inputs:
+      simulate:
+        description: Fake a result to preview the Slack alert (none = real check)
+        type: choice
+        options: [none, warning, expired, missing]
+        default: none
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # PAUSE_SCHEDULES=true (repo variable) skips scheduled runs; manual runs
+    # still work. The template repo sets it so it never runs on a timer —
+    # repos made from the template do not inherit variables.
+    if: github.event_name != 'schedule' || vars.PAUSE_SCHEDULES != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Reads scripts/ only; never pushes. Don't leave GITHUB_TOKEN in
+          # .git/config.
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      - name: Check WORKFLOW_GEN_TOKEN against the GitHub API
+        id: check
+        env:
+          TOKEN: ${{ secrets.WORKFLOW_GEN_TOKEN }}
+          SIMULATE: ${{ inputs.simulate || 'none' }}
+          REPO_API: ${{ github.api_url }}/repos/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          # Every outcome sets all four outputs, so the alert step never reads
+          # an empty value.
+          result() { out problem "$1"; out expiry "$2"; out days "$3"; out http "$4"; }
+
+          [ "$SIMULATE" = missing ] && TOKEN=""
+          if [ -z "$TOKEN" ]; then
+            echo "::error::WORKFLOW_GEN_TOKEN repo secret is not set."
+            result missing unknown unknown none
+            exit 0
+          fi
+          # No ::add-mask:: needed: secrets.* values are masked by the runner,
+          # and nothing below echoes the token or anything derived from it.
+
+          HEADERS="$RUNNER_TEMP/token-check-headers"
+          BODY="$RUNNER_TEMP/token-check-body"
+          if [ "$SIMULATE" = expired ]; then
+            status=401
+            : > "$HEADERS"
+            : > "$BODY"
+          else
+            status=$(curl -sS -o "$BODY" -D "$HEADERS" -w '%{http_code}' \
+              -H "Authorization: Bearer $TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$REPO_API") || {
+                echo "::error::Network error calling $REPO_API (curl exit $?). Not a token problem; no alert sent."
+                exit 1
+              }
+          fi
+          header() { grep -i "^$1:" "$HEADERS" | head -n1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//' || true; }
+          expiry=$(header github-authentication-token-expiration)
+          [ "$SIMULATE" = warning ] && expiry=$(date -u -d '+3 days' '+%Y-%m-%d %H:%M:%S UTC')
+
+          case "$status" in
+            200)
+              if [ -z "$expiry" ]; then
+                echo "::notice::WORKFLOW_GEN_TOKEN has no expiry date. Nothing to check."
+                result ok never never 200
+                exit 0
+              fi
+              exp_epoch=$(date -u -d "$expiry" +%s) || {
+                echo "::error::Cannot parse expiry header value '$expiry'."
+                exit 1
+              }
+              secs=$(( exp_epoch - $(date -u +%s) ))
+              expiry_utc=$(date -u -d "@$exp_epoch" '+%Y-%m-%d %H:%M UTC')
+              if [ "$secs" -le 0 ]; then
+                result expired "$expiry_utc" expired 200
+              elif [ "$secs" -le $(( 7 * 86400 )) ]; then
+                result expiring "$expiry_utc" "$(( secs / 86400 ))" 200
+              else
+                echo "WORKFLOW_GEN_TOKEN OK: expires $expiry_utc ($(( secs / 86400 )) days left)."
+                result ok "$expiry_utc" "$(( secs / 86400 ))" 200
+              fi
+              ;;
+            401)
+              result expired unknown expired 401
+              ;;
+            403|404)
+              # Rate limits also answer 403. Primary: x-ratelimit-remaining 0.
+              # Secondary: remaining can still be nonzero, so look for
+              # retry-after or the "rate limit" message in the body.
+              if [ "$(header x-ratelimit-remaining)" = "0" ] || [ -n "$(header retry-after)" ] \
+                || grep -qi 'rate limit' "$BODY"; then
+                echo "::error::GitHub API rate limit hit (HTTP $status). Not a token problem; no alert sent."
+                exit 1
+              fi
+              result no_access "${expiry:-unknown}" unknown "$status"
+              ;;
+            *)
+              echo "::error::Unexpected HTTP $status from $REPO_API. Not a token problem; no alert sent."
+              exit 1
+              ;;
+          esac
+
+      - name: Post token status to Slack
+        if: steps.check.outputs.problem != ''
+        env:
+          # Same Slack wiring as every other reporter: see scripts/lib/slack.mjs.
+          SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          PROBLEM: ${{ steps.check.outputs.problem }}
+          EXPIRY: ${{ steps.check.outputs.expiry }}
+          DAYS_LEFT: ${{ steps.check.outputs.days }}
+          HTTP_STATUS: ${{ steps.check.outputs.http }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/post-token-alert.mjs
+
+      # Red in the Actions tab too, for WARNING and CRITICAL alike. Runs even
+      # when the Slack post failed, so the reason is always in the log.
+      - name: Fail the run
+        if: always() && steps.check.outputs.problem != '' && steps.check.outputs.problem != 'ok'
+        env:
+          PROBLEM: ${{ steps.check.outputs.problem }}
+          EXPIRY: ${{ steps.check.outputs.expiry }}
+        run: |
+          echo "::error::WORKFLOW_GEN_TOKEN problem: $PROBLEM (expiry: $EXPIRY)."
+          exit 1

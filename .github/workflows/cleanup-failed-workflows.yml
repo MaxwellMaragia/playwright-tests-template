@@ -1,0 +1,52 @@
+name: cleanup-failed-workflows
+
+# Sweeps .github/workflows/failed-*.yml older than 24h (by last commit) every
+# 6 hours. Worst-case file lifespan ~30h, well within the "die after 24h to
+# prevent bloat" intent.
+
+on:
+  schedule:
+    - cron: "30 */6 * * *"  # every 6 hours at :30
+  workflow_dispatch:
+
+permissions:
+  contents: read    # writes use the PAT
+
+concurrency:
+  group: cleanup-failed-workflows
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    # PAUSE_SCHEDULES=true (repo variable) skips scheduled runs; manual runs
+    # still work. The template repo sets it so it never runs on a timer —
+    # repos made from the template do not inherit variables.
+    if: github.event_name != 'schedule' || vars.PAUSE_SCHEDULES != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify WORKFLOW_GEN_TOKEN is configured
+        env:
+          TOKEN: ${{ secrets.WORKFLOW_GEN_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::WORKFLOW_GEN_TOKEN repo secret is not set. Provision a fine-grained PAT with Contents AND Workflows (both read and write) on this repo - see the First-time setup in the README."
+            exit 1
+          fi
+          echo "WORKFLOW_GEN_TOKEN is configured."
+
+      - name: Checkout main with PAT for push
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          token: ${{ secrets.WORKFLOW_GEN_TOKEN }}
+          fetch-depth: 0    # need full history for `git log` per file
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      - name: Sweep stale failed-* workflows
+        env:
+          TTL_HOURS: "24"
+        run: node scripts/cleanup-failed-workflows.mjs

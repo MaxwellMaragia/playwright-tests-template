@@ -1,0 +1,107 @@
+name: generate-failed-rerun
+
+# Listens for completion of the 8 scheduled parent cells. When a parent
+# finishes with conclusion=failure, downloads its results.json artifact and
+# generates a manually-triggered failed-<cell>.yml in .github/workflows/.
+# That generated workflow self-destructs ~24h later via
+# cleanup-failed-workflows.yml.
+#
+# IMPORTANT: the `workflows:` list below MUST NOT include any failed-* names —
+# the failed-* workflows are NOT watched, so the listener cannot loop on its
+# own output.
+
+on:
+  workflow_run:
+    workflows:
+      - smoke-bm-tests
+      - smoke-brk-tests
+      - smoke-mobile-bm-tests
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      parent_run_id:
+        description: "Manual fallback — generate failed-<cell>.yml from this parent run ID"
+        required: true
+      parent_workflow_name:
+        description: "Parent workflow name, e.g. smoke-bm-tests"
+        required: true
+
+permissions:
+  contents: read    # PAT (WORKFLOW_GEN_TOKEN) is used for writes
+  actions: read     # download-artifact across runs
+
+concurrency:
+  # One listener run per parent cell at a time. Different cells generate in
+  # parallel — each writes a distinct failed-<cell>.yml so no merge conflict.
+  group: failed-rerun-${{ github.event.workflow_run.name || github.event.inputs.parent_workflow_name }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify WORKFLOW_GEN_TOKEN is configured
+        env:
+          TOKEN: ${{ secrets.WORKFLOW_GEN_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::WORKFLOW_GEN_TOKEN repo secret is not set. Provision a fine-grained PAT with Contents AND Workflows (both read and write) on this repo - see the First-time setup in the README."
+            exit 1
+          fi
+          echo "WORKFLOW_GEN_TOKEN is configured."
+
+      - name: Resolve parent metadata
+        id: parent
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WR_NAME: ${{ github.event.workflow_run.name }}
+          WR_ID: ${{ github.event.workflow_run.id }}
+          IN_NAME: ${{ github.event.inputs.parent_workflow_name }}
+          IN_ID: ${{ github.event.inputs.parent_run_id }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            NAME="$IN_NAME"
+            ID="$IN_ID"
+          else
+            NAME="$WR_NAME"
+            ID="$WR_ID"
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          echo "Parent: $NAME (run $ID)"
+
+      - name: Checkout main with PAT for push
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          token: ${{ secrets.WORKFLOW_GEN_TOKEN }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      # Parent uses if-no-files-found: warn on the upload step, so the
+      # artifact may legitimately not exist (job crashed before Playwright
+      # wrote results.json). continue-on-error lets the generator handle
+      # that case gracefully — it exits 0 when results.json is missing.
+      - name: Download parent results artifact
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: results-${{ steps.parent.outputs.name }}
+          path: .
+          run-id: ${{ steps.parent.outputs.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate failed-<cell>.yml
+        env:
+          PARENT_WORKFLOW_NAME: ${{ steps.parent.outputs.name }}
+          PARENT_RUN_ID: ${{ steps.parent.outputs.id }}
+          RESULTS_PATH: results.json
+        run: node scripts/generate-failed-rerun.mjs

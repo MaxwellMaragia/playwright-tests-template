@@ -1,0 +1,32 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.DS_Store
+
+# Machine-local Claude Code state. CLAUDE.md itself IS tracked.
+.claude/settings.local.json
+
+# MCP browser-session scratch (console logs, snapshots)
+.playwright-mcp/
+
+# Local debugging scratch
+snap-*.yml
+scratch_*.txt
+err.txt
+
+# Generated per run — published to Yuvee and Slack, never committed
+junit.xml
+results.json
+
+# Credentials — never commit real values. The committed *.example files carry
+# placeholders only; the real ones stay local and reach CI as secrets.
+.env
+.env.*
+*.env
+*.env.json
+cypress.env.json
+# Negations last: these carry placeholders only and MUST stay tracked.
+!.env.example
+!cypress.env.example.json

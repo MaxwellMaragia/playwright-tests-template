@@ -1,0 +1,90 @@
+name: heartbeat
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"  # Mondays 09:00 UTC (11:00 SAST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ping:
+    # PAUSE_SCHEDULES=true (repo variable) skips scheduled runs; manual runs
+    # still work. The template repo sets it so it never runs on a timer —
+    # repos made from the template do not inherit variables.
+    if: github.event_name != 'schedule' || vars.PAUSE_SCHEDULES != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Reads scripts/ and the workflow files only; never pushes. Don't
+          # leave GITHUB_TOKEN in .git/config.
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            .github/workflows
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      # The canary is chosen here, not hardcoded: the test cell with an ACTIVE
+      # schedule that should have fired most recently. Adding, pausing or
+      # deleting a cell needs no heartbeat edit. The freshness window follows
+      # the canary's own cron (daily → 2 days, weekly → 8 days). See
+      # scripts/pick-canary.mjs.
+      - name: Pick the canary cell
+        id: canary
+        run: node scripts/pick-canary.mjs >> "$GITHUB_OUTPUT"
+
+      - name: Look up the canary's last completed scheduled run
+        id: lastrun
+        if: steps.canary.outputs.workflow != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANARY: ${{ steps.canary.outputs.workflow }}
+        run: |
+          # Scheduled runs only: the heartbeat proves cron fires, and a manual
+          # dispatch says nothing about that. We fetch a small window and pick
+          # the latest run with a non-null conclusion, so an
+          # in-progress/queued run doesn't make us report "unknown" when
+          # there's a real prior result available.
+          # Note: `htmlUrl` was renamed to `url` in newer gh CLI versions.
+          DATA=$(gh run list --workflow="$CANARY" --event schedule --limit 20 --json conclusion,createdAt,url)
+          LAST=$(echo "$DATA" | jq -c '[.[] | select(.conclusion != null)][0]')
+          STATUS=$(echo "$LAST" | jq -r '.conclusion // "unknown"')
+          CREATED=$(echo "$LAST" | jq -r '.createdAt // "unknown"')
+          URL=$(echo "$LAST" | jq -r '.url // ""')
+          {
+            echo "status=$STATUS"
+            echo "created=$CREATED"
+            echo "url=$URL"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Post heartbeat to Slack
+        env:
+          # Slack: set one repository variable — SLACK_CHANNEL (e.g.
+          # "#qa-alerts"), and the inherited bot posts there. A repo
+          # that sets its own SLACK_WEBHOOK_URL keeps using it instead.
+          # Precedence and the private-channel caveat: scripts/lib/slack.mjs
+          #
+          # The GitHub secret SLACK_BOT_TOKEN (repo or org level) holds your
+          # Slack app's bot token. Mapping it here keeps the shared transport
+          # free of secret naming — only this line changes if you store the
+          # token under another name.
+          SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          LAST_STATUS: ${{ steps.lastrun.outputs.status }}
+          LAST_CREATED: ${{ steps.lastrun.outputs.created }}
+          LAST_URL: ${{ steps.lastrun.outputs.url }}
+          # Empty when no cell has an active schedule: the post says so
+          # instead of alerting.
+          CANARY_WORKFLOW: ${{ steps.canary.outputs.workflow }}
+          # Pulse freshness window, derived from the canary's cron.
+          HEARTBEAT_MAX_AGE_DAYS: ${{ steps.canary.outputs.max_age_days }}
+        run: node scripts/post-heartbeat.mjs

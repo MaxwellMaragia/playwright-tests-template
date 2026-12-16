@@ -1,0 +1,46 @@
+name: script-tests
+
+# The manifest builder mirrors a contract that lives in another repository
+# (yuvee-v2's ParsedCase::externalKey). Nothing about a drift there would fail a
+# cell — artifacts would just quietly detach from their tests — so the mirror is
+# tested here, on every change to scripts/.
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      # workflow-invariants.test.mjs asserts against these, so a workflow
+      # edit must re-run the tests too.
+      - '.github/workflows/**'
+      # viewport-contract.test.mjs reads the runner config, .claude/CLAUDE.md and
+      # the add-test-workflow skill. Without these paths a change to any of its
+      # OWN inputs skipped the test, which defeated the half-migration guard
+      # entirely — the config could drift from the docs and CI stayed green.
+      - 'playwright.config.ts'
+      - '.claude/**'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/**'
+      - 'playwright.config.ts'
+      - '.claude/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: node --test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Tests never push. Don't leave GITHUB_TOKEN in .git/config.
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # No install step: the tests are dependency-free by design (this repo pins
+      # npm 10.9.8, so adding a test framework would mean regenerating the lock).
+      - run: node --test scripts/*.test.mjs
