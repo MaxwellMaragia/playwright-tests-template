@@ -16,6 +16,12 @@ heading replaces Unreleased.
 
 ## Unreleased
 
+- **Demo tenants point at public test sites.** `tenants.json` is now
+  `bm → https://example.com` and `brk → https://httpbin.org`, and the smoke
+  test asserts the title `Example Domain`. The suite stays deliberately
+  asymmetric: `smoke-bm` passes, `smoke-brk` fails to exercise the rerun path.
+  **Action:** none if you replaced the demo tenants with your own; keep your
+  `tenants.json` and specs when syncing.
 - **GitHub-hosted runners.** Every cell, the on-demand workflow and the
   failed-rerun template now run on `ubuntu-latest` instead of
   `ubicloud-standard-2`, so a fresh repo runs with no runner provider set up.

@@ -33,7 +33,7 @@ const RESULTS = JSON.stringify({
 // The generator builds its tenant allowlist from tenants.json in its working
 // directory. Each render gets its own, so these tests do not depend on (or
 // need editing for) the tenants of whichever repo they run in.
-const DEMO_TENANTS = { bm: 'https://www.brightermonday.co.ke', brk: 'https://www.buyrentkenya.com' };
+const DEMO_TENANTS = { bm: 'https://example.com', brk: 'https://httpbin.org' };
 
 function render({ parentViewportLine, parent = 'smoke-bm-tests', tenants = DEMO_TENANTS }) {
   const dir = mkdtempSync(join(tmpdir(), 'rerun-gen-'));

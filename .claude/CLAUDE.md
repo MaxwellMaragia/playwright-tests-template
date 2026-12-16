@@ -12,7 +12,7 @@ committing a spec.
 URLs:
 
 ```json
-{ "bm": "https://www.brightermonday.co.ke", "brk": "https://www.buyrentkenya.com" }
+{ "bm": "https://example.com", "brk": "https://httpbin.org" }
 ```
 
 Everything derives from it — the projects/config, the `TenantSlug` union, the
@@ -133,13 +133,13 @@ cell — all on GitHub-hosted `ubuntu-latest` runners. A cell runs `tests/smoke/
 a pattern, so `tests/smoke` would also run any `tests/smoke*/` sibling.
 
 **The suite is deliberately tenant-asymmetric.** The single test asserts
-BrighterMonday's exact home-page title, so:
+example.com's exact home-page title (`Example Domain`), so:
 
 | Cell | Viewport | Tenant | Schedule | Expected |
 |---|---|---|---|---|
-| `smoke-bm` | desktop | brightermonday.co.ke | 02:15 UTC | **passes** |
-| `smoke-brk` | desktop | buyrentkenya.com | 02:25 UTC | **fails** |
-| `smoke-mobile-bm` | mobile | brightermonday.co.ke | dispatch-only | **passes** |
+| `smoke-bm` | desktop | example.com | 02:15 UTC | **passes** |
+| `smoke-brk` | desktop | httpbin.org | 02:25 UTC | **fails** |
+| `smoke-mobile-bm` | mobile | example.com | dispatch-only | **passes** |
 
 `smoke-brk` failing is the point — it is what exercises the failed-rerun
 generation path. Do not "fix" it.

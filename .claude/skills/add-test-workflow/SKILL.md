@@ -385,7 +385,7 @@ Show a plain-language summary and wait for a yes:
 > Cell `seo-mobile-bm` — runs every day at **04:25 SAST** (02:25 UTC), covering
 > **3 folders** (`seo-breadcrumbs`, `seo-canonical-urls`, `seo-pagination`)
 > with **2 specs excluded**, against tenant **bm**
-> (`https://www.brightermonday.co.ke`), at **mobile — 414x896 portrait**.
+> (`https://example.com`), at **mobile — 414x896 portrait**.
 > Writes `.github/workflows/seo-mobile-bm-tests.yml`.
 
 Give the viewport in words *and* numbers. "Mobile" on its own gets read as a
