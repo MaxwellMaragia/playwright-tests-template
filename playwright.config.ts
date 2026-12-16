@@ -13,11 +13,11 @@ const TENANT_SLUGS = Object.keys(tenants) as TenantSlug[];
 // ONLY reliable route, because e2e-block config beats --config).
 //
 // desktop 1366x768 and mobile 414x896 are migration fidelity, not taste:
-// 1366x768 is what the Yuvee desktop plans actually ran with, and 414x896 is
+// 1366x768 is what the TestLedger desktop plans actually ran with, and 414x896 is
 // the portrait viewport of the mobile plans (per plans.json). Those two must
 // never drift. Desktop Chrome's own default is 1280x720, which matches
 // neither, so it is overridden below. The rest were added later for suites
-// with no Yuvee ancestor.
+// with no TestLedger ancestor.
 //
 // `mobile` here is Playwright's isMobile + hasTouch pair, NOT the viewport
 // name: it is true for the tablet shapes as well as the phone, because real
@@ -34,7 +34,7 @@ const TENANT_SLUGS = Object.keys(tenants) as TenantSlug[];
 // KNOWN LIMIT: mobile mode changes viewport, touch and Chromium's mobile
 // emulation, but NOT the user agent — it stays Desktop Chrome's. A site that
 // sniffs the UA server-side will serve desktop markup to a 414x896 window.
-// That is deliberate for now, for two reasons: the Yuvee plans being migrated
+// That is deliberate for now, for two reasons: the TestLedger plans being migrated
 // ran under Cypress, which has no UA emulation at all, so viewport-only is
 // what those plans actually exercised; and the Cypress repo cannot match a UA
 // override, so adding one here would make the two suites disagree about what

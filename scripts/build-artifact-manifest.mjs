@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the artifact manifest the Yuvee publisher uses to attach screenshots,
+// Builds the artifact manifest the TestLedger publisher uses to attach screenshots,
 // videos and traces to the *individual test* that produced them. Without a
 // manifest the publisher still uploads every artifact, but attaches them to the
 // run as a whole — which is the difference between "this test failed, here is
@@ -13,7 +13,7 @@
 //                   test-results" — missing directories are skipped, not fatal.
 //   MANIFEST_PATH   default "artifact-manifest.json"
 //
-// THE CONTRACT (from yuvee-v2, app/Support/Junit/ParsedCase::externalKey and
+// THE CONTRACT (from testledger, app/Support/Junit/ParsedCase::externalKey and
 // ImportTestResults::storeAttachments):
 //
 //   external_test_key = ascii_strtolower(collapse_ws(trim(suitePath.'::'.name)))

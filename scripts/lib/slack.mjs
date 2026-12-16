@@ -132,7 +132,7 @@ export function normalizeChannel(raw) {
 // Bounded deliberately. An unbounded retry against a workspace-wide rate
 // limit would hang the cell rather than fail it, and a hung job is worse than
 // a missing Slack message — the test result itself is already recorded in
-// JUnit, Yuvee and the run's own conclusion.
+// JUnit, TestLedger and the run's own conclusion.
 const MAX_RATE_LIMIT_RETRIES = 1;
 
 async function slackApi(method, token, body, attempt = 0) {

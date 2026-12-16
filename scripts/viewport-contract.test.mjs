@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The two migration-fidelity shapes, called out separately because they are the
-// ones that must never drift: they mirror what the Yuvee plans actually ran.
+// ones that must never drift: they mirror what the TestLedger plans actually ran.
 const DESKTOP = { width: 1366, height: 768 };
 const MOBILE = { width: 414, height: 896 };
 
@@ -140,7 +140,7 @@ test('no stale viewport numbers linger in the config', (t) => {
   const src = readFileSync(CONFIG, 'utf-8');
   // 390x844 was an earlier guess; 412x839 is devices['Pixel 7'], whose real
   // problem is that its iPhone sibling defaults to webkit, which CI never
-  // installs. Neither matches the Yuvee plans.
+  // installs. Neither matches the TestLedger plans.
   // None of these collide with a live shape above — 390/844 (an earlier guess)
   // and 412/839 (devices['Pixel 7']) are absent from all five.
   for (const stale of ['390', '844', '412', '839']) {

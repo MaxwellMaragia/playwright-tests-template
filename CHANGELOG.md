@@ -16,6 +16,14 @@ heading replaces Unreleased.
 
 ## Unreleased
 
+- **Yuvee is now TestLedger.** Every reference is renamed, settings included:
+  `TESTLEDGER_API_URL` and `TESTLEDGER_PROJECT_ID` (variables),
+  `TESTLEDGER_TOKEN` (secret). The publish step uses
+  `MaxwellMaragia/testledger/publisher@v1` and reads its
+  `testledger-run-url` output; the `migrate-yuvee-project` skill is now
+  `migrate-testledger-project`.
+  **Action:** recreate the three settings under their new names (repo or
+  org level) and delete the old `YUVEE_*` ones.
 - **Public template, no org ties.** The README, admin setup doc and
   `npm run admin-request` message no longer name a company, admin handle or
   Slack channel: they say *your admin* (your GitHub org owner / Slack
@@ -79,7 +87,7 @@ heading replaces Unreleased.
 
 ## 2026-09-23
 
-- **Release under test on the Yuvee run page.** Cells read `<base>/release.txt`
+- **Release under test on the TestLedger run page.** Cells read `<base>/release.txt`
   from the site under test and pass it to the publisher as `ref-context`,
   shown as "Release" in the viewer. (#30)
   **Action:** your own cells are not in the template, so add the "Resolve

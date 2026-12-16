@@ -66,7 +66,7 @@ jobs:
           TEST_PASSWORD: ${{ secrets.CYPRESS_PASSWORD }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
           # Without this the JUnit reporter prints XML to stdout
-          # instead of writing a file for the Yuvee publisher.
+          # instead of writing a file for the TestLedger publisher.
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit.xml
         run: |
           npx playwright test \
@@ -84,9 +84,9 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # Publish JUnit results to Yuvee.
+      # Publish JUnit results to TestLedger.
       #
-      # continue-on-error so a Yuvee outage cannot turn a green test cell red —
+      # continue-on-error so a TestLedger outage cannot turn a green test cell red —
       # a reporting problem must not masquerade as a test failure.
       # Correlate screenshots and traces to the individual test that produced them.
       # Without a manifest the publisher still uploads every artifact, but
@@ -98,7 +98,7 @@ jobs:
       # The publisher walks artifacts-path and uploads whatever it finds, so
       # skipping these in the manifest is not enough — they must not be on
       # disk. Playwright writes test-results/.last-run.json on EVERY run,
-      # green ones included; left in, Yuvee collects one junk run-level
+      # green ones included; left in, TestLedger collects one junk run-level
       # attachment per run forever. Safe to delete: CI checks out fresh and
       # never uses --last-failed.
       - name: Drop runner bookkeeping from the artifact dirs
@@ -112,7 +112,7 @@ jobs:
             find "$d" -type f -name '.*' -print -delete
           done
 
-      - name: Build Yuvee artifact manifest
+      - name: Build TestLedger artifact manifest
         # Condition must MATCH the publish step below (plain always()). This
         # repo has no `id: junit` step — Playwright writes junit.xml directly,
         # there is nothing to merge — so gating on steps.junit.outputs.produced
@@ -154,7 +154,7 @@ jobs:
           fi
 
       # What was DEPLOYED on the site under test — one line for the viewer's
-      # "Release" field on the Environment card (yuvee-v2 #114/#116). The Jobs
+      # "Release" field on the Environment card (testledger #114/#116). The Jobs
       # sites self-report at <base>/release.txt; a site without the file, or an
       # unreachable one, leaves the field empty. Additive, like all reporting:
       # never fails the job.
@@ -166,15 +166,15 @@ jobs:
           TENANT: brk
         run: node scripts/build-ref-context.mjs >> "$GITHUB_OUTPUT"
 
-      - name: Publish test results to Yuvee
-        id: yuvee
+      - name: Publish test results to TestLedger
+        id: testledger
         if: always()
         continue-on-error: true
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
-          api-url: ${{ vars.YUVEE_API_URL }}
-          token: ${{ secrets.YUVEE_TOKEN }}
-          project-id: ${{ vars.YUVEE_PROJECT_ID }}
+          api-url: ${{ vars.TESTLEDGER_API_URL }}
+          token: ${{ secrets.TESTLEDGER_TOKEN }}
+          project-id: ${{ vars.TESTLEDGER_PROJECT_ID }}
           environment-id: brk
           framework: playwright
           # What was deployed on the site under test (viewer "Release" field).
@@ -208,8 +208,8 @@ jobs:
           TENANT: brk
           RESULTS_PATH: results.json
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}
-          YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}
+          TESTLEDGER_RUN_URL: ${{ steps.testledger.outputs.testledger-run-url }}
+          TESTLEDGER_OUTCOME: ${{ steps.testledger.outcome }}
           # NOTE: github.run_started_at does not exist in the github context
           # (the donor set it and it silently evaluated to empty). Omitted
           # deliberately — post-cell-summary.mjs defaults RUN_TIMESTAMP to

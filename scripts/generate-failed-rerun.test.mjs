@@ -117,21 +117,21 @@ test('an unknown VIEWPORT in the parent falls back to desktop, loudly', () => {
   assert.match(out, /Unknown VIEWPORT "tablet"/);
 });
 
-// The Yuvee run link is two coupled lines: `id: yuvee` on the publish step, and
-// an env var reading that step's yuvee-run-url output. Both must survive
+// The TestLedger run link is two coupled lines: `id: testledger` on the publish step, and
+// an env var reading that step's testledger-run-url output. Both must survive
 // SUBSTITUTION, not merely exist in the template — <<VIEWPORT>> is the precedent
 // for a placeholder-adjacent line being the thing that breaks. A rerun missing
-// either half publishes to Yuvee and posts to Slack with no results link, and
+// either half publishes to TestLedger and posts to Slack with no results link, and
 // stays green.
-test('the rendered rerun carries the VIEW IN YUVEE wiring', () => {
+test('the rendered rerun carries the VIEW IN TESTLEDGER wiring', () => {
   const out = render({ parentViewportLine: '          VIEWPORT: mobile' });
-  assert.match(out, /^\s*id: yuvee$/m,
-    'the publish step lost its id, so yuvee-run-url cannot be referenced');
+  assert.match(out, /^\s*id: testledger$/m,
+    'the publish step lost its id, so testledger-run-url cannot be referenced');
   // Whitespace- and quote-tolerant, matching the invariant's own regex: this
   // asserts the SEMANTIC wiring survived substitution, not the template's exact
   // formatting.
-  assert.match(out, /YUVEE_RUN_URL:\s*["']?\s*\$\{\{\s*steps\.yuvee\.outputs\.yuvee-run-url\s*\}\}/,
-    'the rerun would post to Slack with no VIEW IN YUVEE link');
+  assert.match(out, /TESTLEDGER_RUN_URL:\s*["']?\s*\$\{\{\s*steps\.testledger\.outputs\.testledger-run-url\s*\}\}/,
+    'the rerun would post to Slack with no VIEW IN TESTLEDGER link');
 });
 
 test('no <<VIEWPORT>> placeholder survives into the rendered workflow', () => {

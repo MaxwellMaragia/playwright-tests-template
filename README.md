@@ -1,7 +1,7 @@
 # playwright-tests-template
 
 A template for Playwright end-to-end test suites. Cells run on a schedule in GitHub
-Actions, publish results to Yuvee, and post a summary to Slack.
+Actions, publish results to TestLedger, and post a summary to Slack.
 
 Tests live in `tests/`. See [.claude/CLAUDE.md](.claude/CLAUDE.md) for how
 the cells, viewports and reporting chain fit together.
@@ -19,7 +19,7 @@ create one of them yourself; your admin approves it and sets up the other.
 > are the admin: no approval is needed, and you follow
 > [docs/qa-secrets-admin-setup.md](docs/qa-secrets-admin-setup.md) yourself.
 
-Everything else — `SLACK_CHANNEL` and the Yuvee settings — you set under
+Everything else — `SLACK_CHANNEL` and the TestLedger settings — you set under
 **Settings → Secrets and variables → Actions** with no help needed.
 
 ### Step 1 — Create your `WORKFLOW_GEN_TOKEN`
@@ -228,12 +228,12 @@ Setup done? Then this is everything you touch afterwards.
 
 Every cell run ends in two places:
 
-- **The Yuvee viewer** — the full report: every test, timings, and video for
-  failures. The Slack message's **VIEW IN YUVEE** link takes you straight to
+- **The TestLedger viewer** — the full report: every test, timings, and video for
+  failures. The Slack message's **VIEW IN TESTLEDGER** link takes you straight to
   the run.
 - **Slack** — one message per run (to the channel in `SLACK_CHANNEL`, or via a
   repo's own `SLACK_WEBHOOK_URL` secret, which wins when present): pass/fail
-  counts, failed test titles, and links to the Yuvee run and the GitHub run.
+  counts, failed test titles, and links to the TestLedger run and the GitHub run.
   A rerun's message says which cell's failures it reran and how each one did.
 
 Green job = tests passed. Reporting problems can never turn a green run red —
@@ -249,7 +249,7 @@ it:
 | Add a scheduled cell | "add a test workflow" | `add-test-workflow` |
 | Change a cell's schedule or specs | "change the `<cell>` workflow" | `modify-test-workflow` |
 | Retire a cell | "delete the `<cell>` workflow" | `delete-test-workflow` |
-| Migrate a Yuvee project into a fresh clone of this template | "migrate my Yuvee export" — the full journey, see the QA runbook | `migrate-yuvee-project` |
+| Migrate a TestLedger project into a fresh clone of this template | "migrate my TestLedger export" — the full journey, see the QA runbook | `migrate-testledger-project` |
 | Pull in the latest template changes | "sync from the template" | `sync-from-template` |
 
 The three workflow skills below ask with pick-lists — you never type a path, a
@@ -285,7 +285,7 @@ left out). Pick a cell, then one change:
 - **Turn a paused schedule back on**, or **add a schedule** to a manual-only
   cell.
 - **Add or remove specs.** Works on cells made by `add-test-workflow` and on
-  cells from a Yuvee migration, whose spec count check it updates with the
+  cells from a TestLedger migration, whose spec count check it updates with the
   list. On a production cell it asks you to confirm each added spec is safe
   to run against the live site.
   Removing one spec from a folder usually turns that folder into a list of
@@ -303,7 +303,7 @@ a dated note in `MIGRATION.md` for a migrated cell).
 everything that goes: the cell file, its `failed-<cell>` rerun, its entry in
 `generate-failed-rerun`, and mentions in `.claude/CLAUDE.md`. It warns if a spec would stop running in every
 cell, or if a run is in progress. Then it removes the rest and tells you what
-it cannot remove from here: past Yuvee runs, the Actions run history and past
+it cannot remove from here: past TestLedger runs, the Actions run history and past
 Slack messages.
 
 Hand-editing a workflow risks missing the invariants (`script-tests` will tell
@@ -361,9 +361,9 @@ Claude to abandon the sync.
 
 | Name | Kind | Where it lives |
 |---|---|---|
-| `YUVEE_API_URL`, `YUVEE_TOKEN` | variable / secret | org level (shared by every QA repo) or this repo |
+| `TESTLEDGER_API_URL`, `TESTLEDGER_TOKEN` | variable / secret | org level (shared by every QA repo) or this repo |
 | `SLACK_BOT_TOKEN` | secret | org level (your admin gives this repo access, setup Step 3) or this repo — the bot token of your own Slack app; see [docs/qa-secrets-admin-setup.md](docs/qa-secrets-admin-setup.md) |
-| `YUVEE_PROJECT_ID` | variable | this repo — your project's id in the viewer |
+| `TESTLEDGER_PROJECT_ID` | variable | this repo — your project's id in the viewer |
 | `SLACK_CHANNEL` | variable | this repo, or org level as a shared default — **your** results channel, e.g. `#qa-results`; nothing is preset |
 | `WORKFLOW_GEN_TOKEN` | secret | this repo — the PAT from first-time setup |
 | `SLACK_WEBHOOK_URL` | secret | this repo, optional — post through a webhook instead of the shared bot; overrides `SLACK_CHANNEL` when present |

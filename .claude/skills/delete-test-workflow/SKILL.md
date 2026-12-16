@@ -1,6 +1,6 @@
 ---
 name: delete-test-workflow
-description: Delete a scheduled test cell (GitHub Actions workflow) from this Playwright QA repo and remove every reference to it — the failed-rerun listener entry, any ephemeral failed-<cell>.yml, and the docs. Also reports the traces that cannot be deleted from here (Yuvee runs, Actions run history). Use when asked to delete, remove, retire or decommission a workflow, test cell, or scheduled suite.
+description: Delete a scheduled test cell (GitHub Actions workflow) from this Playwright QA repo and remove every reference to it — the failed-rerun listener entry, any ephemeral failed-<cell>.yml, and the docs. Also reports the traces that cannot be deleted from here (TestLedger runs, Actions run history). Use when asked to delete, remove, retire or decommission a workflow, test cell, or scheduled suite.
 ---
 
 # Delete a test workflow (Playwright)
@@ -245,7 +245,7 @@ removed is not something the user will notice later.
 >   (2 watched parents remain)
 > - **updates** `.claude/CLAUDE.md` — cell count 4 → 3, table row removed
 > - **leaves** 1 spec with no cell running it: `tests/seo/pagination.spec.ts`
-> - **cannot remove** the Yuvee runs — see below
+> - **cannot remove** the TestLedger runs — see below
 
 State the leftover count for the listener explicitly. "2 watched parents remain"
 is what tells the user Step 3.1 does not apply.
@@ -316,10 +316,10 @@ them something is wrong.
 
 None of these blocks the deletion. All of them surprise someone later.
 
-- **Yuvee runs.** Already published runs remain under the project and
-  environment — usually desirable, that is the historical record — but a Yuvee
+- **TestLedger runs.** Already published runs remain under the project and
+  environment — usually desirable, that is the historical record — but a TestLedger
   dashboard will keep listing a cell that no longer exists. Recreating a cell
-  of the same name does **not** graft it onto the old cell's history: Yuvee keys
+  of the same name does **not** graft it onto the old cell's history: TestLedger keys
   run identity on (project, provider, repository, run ID, run attempt) and
   receives no cell name at all. Worth saying explicitly to anyone who remembers
   the object-store pipeline, where reusing a name *did* inherit stale trend
@@ -330,7 +330,7 @@ None of these blocks the deletion. All of them surprise someone later.
 - **Slack messages.** Past posts stay in the channel.
 
 There is nothing to run for any of these: none are reachable from this repo.
-Removing published Yuvee runs, if the user really wants that, is done in Yuvee
+Removing published TestLedger runs, if the user really wants that, is done in TestLedger
 by someone with project access.
 
 ---

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Resolves what was DEPLOYED on the site under test, as one line for the Yuvee
+// Resolves what was DEPLOYED on the site under test, as one line for the TestLedger
 // publisher's `ref-context` input — shown as "Release" on the run's
-// Environment card (yuvee-v2 #114/#116). Answers the triage question the old
-// Yuvee answered with its RELEASE INFO block: "which PR was on staging when
+// Environment card (testledger #114/#116). Answers the triage question the old
+// TestLedger answered with its RELEASE INFO block: "which PR was on staging when
 // these tests ran?"
 //
 // The Jobs sites self-report at <base>/release.txt as KEY=VALUE lines.

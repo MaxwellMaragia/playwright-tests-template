@@ -96,7 +96,7 @@ a collision.
 
 **Change only the time, never the cadence.** `add-test-workflow` always
 writes a daily `M H * * *`, but existing cells carry other cadences —
-migrated cells copy the Yuvee plan's cron verbatim, e.g. `0 1 * * 1-5`
+migrated cells copy the TestLedger plan's cron verbatim, e.g. `0 1 * * 1-5`
 (weekdays), `0 3 * * 5` (Fridays), `20 * * * *` (hourly). Before asking for
 a time, read the current cron and say its cadence back in plain words:
 
@@ -226,7 +226,7 @@ anything:
 | Shape | How to recognise it | Where the specs are |
 | --- | --- | --- |
 | **Generated** (by `add-test-workflow`) | in the `Run Playwright tests` step, one path per line after `npx playwright test \`, before `--project=` | each line is a folder (`tests/<folder>/`, or older cells `tests/<folder>` without the slash), a spec file, or an extglob (`tests/<folder>/!(a.spec.ts\|b.spec.ts)`) with `shopt -s extglob` at the top of the `run:` block |
-| **Migrated** (from a Yuvee plan) | a `SPEC_LIST: \|` block read with `mapfile`, then a guard `if [ "$COUNT" -ne <N> ]`, then `"${SPECS[@]}"` | one spec file per line in `SPEC_LIST`; never folders or globs |
+| **Migrated** (from a TestLedger plan) | a `SPEC_LIST: \|` block read with `mapfile`, then a guard `if [ "$COUNT" -ne <N> ]`, then `"${SPECS[@]}"` | one spec file per line in `SPEC_LIST`; never folders or globs |
 
 **Check for a count guard first.** Run
 `grep -nE '"\$COUNT" -ne [0-9]+' "$f"` before matching the table. A cell with
@@ -288,7 +288,7 @@ by folder. Then rewrite the list:
     `tests/<folder>/!(<removed-1>|<removed-2>) \`. Then
     `shopt -s extglob` **must** be the first line of that `run:` block.
     Without it bash fails to parse the script before any test runs; the
-    test step is `continue-on-error`, so the error is swallowed, Yuvee gets
+    test step is `continue-on-error`, so the error is swallowed, TestLedger gets
     nothing, and Slack posts "no results.json" instead of a result. This
     caused a production outage on 2026-06-23. New specs added to the folder
     later **will** run in this cell.
@@ -332,7 +332,7 @@ and get the same confirmation — or offer single files instead.
 
 ### 4d — Migrated cells: record the change
 
-The cell's spec list came from a Yuvee plan, so `plans.json` and the cell now
+The cell's spec list came from a TestLedger plan, so `plans.json` and the cell now
 disagree. Ask whether to add a dated line to `MIGRATION.md` saying which
 specs were added or removed and why. Never edit `plans.json`.
 

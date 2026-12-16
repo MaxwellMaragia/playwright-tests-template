@@ -1,4 +1,4 @@
-// Regression tests for the Yuvee artifact manifest builder.
+// Regression tests for the TestLedger artifact manifest builder.
 //
 //     node --test scripts/
 //
@@ -6,7 +6,7 @@
 // framework would mean regenerating the lockfile.
 //
 // The expected keys below are not invented: they were produced by running the
-// real PHP from yuvee-v2 (ParsedCase::externalKey) over the same inputs. If a
+// real PHP from testledger (ParsedCase::externalKey) over the same inputs. If a
 // case here ever disagrees with the server, artifacts silently detach from
 // their tests and land at run level — a failure mode with no error message,
 // which is exactly why it needs tests rather than eyeballing.

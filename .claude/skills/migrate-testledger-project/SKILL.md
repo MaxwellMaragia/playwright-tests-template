@@ -1,12 +1,12 @@
 ---
-name: migrate-yuvee-project
-description: Migrate a Yuvee project export into a RingierIMU QA test repo — from unzipped export ZIP to first green CI run publishing to the Yuvee v2 viewer. Interviews for the export path, target repo and environments; handles credential scrubbing, environment mapping, fixtures inventory, workflow wiring and verification. Use when asked to migrate a Yuvee project, import a Yuvee export, or set up a test repo from Yuvee.
+name: migrate-testledger-project
+description: Migrate a TestLedger project export into a QA test repo — from unzipped export ZIP to first green CI run publishing to the TestLedger viewer. Interviews for the export path, target repo and environments; handles credential scrubbing, environment mapping, fixtures inventory, workflow wiring and verification. Use when asked to migrate a TestLedger project, import a TestLedger export, or set up a test repo from TestLedger.
 ---
 
-# Migrate a Yuvee project to GitHub Actions
+# Migrate a TestLedger project to GitHub Actions
 
-You take one Yuvee export ZIP and produce a repo where the tests run in CI on
-Ubicloud and publish results to the Yuvee v2 viewer. The person running this is
+You take one TestLedger export ZIP and produce a repo where the tests run in CI on
+Ubicloud and publish results to the TestLedger viewer. The person running this is
 a QA engineer who may never have set up a GitHub repo — never ask them to write
 YAML, a glob, or a git command; derive everything and show them what you did.
 
@@ -31,17 +31,17 @@ Reference implementations (read before generating anything):
    detection.** Older exports are stale layouts with known defects (flat
    `e2e//support/` at root, missing fixtures/harness, corrupted default
    params, unsafe `.gitignore`). Freshness markers:
-   - Export contains Cypress → `cypress/support/yuvee_commands.js` and
+   - Export contains Cypress → `cypress/support/testledger_commands.js` and
      `cypress/support/setup-node-events.js` must exist.
    - Playwright-only export → the Cypress markers legitimately don't exist;
      judge freshness by the standard layout (`playwright/` or `tests/` +
      root config, `plans.json` present on post-2026-08-19 exports) instead.
    If the applicable markers are missing, stop and tell the user to
-   re-export from Yuvee — do not hand-patch a stale export.
+   re-export from TestLedger — do not hand-patch a stale export.
 4. Read the export README: note the **skipped cases** list (cases with no
    stored code) and the **fixtures** warning. Both go in the final report.
 5. **Read `plans.json`** (root of exports made after 2026-08-19) — it carries
-   every Yuvee plan: name, exact case list (with resolved `path`s), environment,
+   every TestLedger plan: name, exact case list (with resolved `path`s), environment,
    browser/viewport, stability flag, and cron schedules (**UTC, confirmed**).
    This file is the source of truth for the plans layer — see Step 5b.
    Cases with `path: null` had no exportable file — list them in MIGRATION.md.
@@ -80,7 +80,7 @@ variable) — never overwrite the template's `.github/` with exported files.
 
 **Then import the export into the clone — explicitly, file by file:**
 1. Copy the export's `cypress/e2e/` (or Playwright `tests/`), the project's
-   own support files (`cypress/support/yuvee_commands.js` + harness files),
+   own support files (`cypress/support/testledger_commands.js` + harness files),
    `cypress/fixtures/`, `manual-tests/`, `plans.json`, and the env configs.
    **Rename any spec file whose name contains an apostrophe (`'`) or
    parentheses (`(` `)`)** while
@@ -89,7 +89,7 @@ variable) — never overwrite the template's `.github/` with exported files.
    (`cy.task`, `cy.readFile`, …) in that spec; with the template's reporter
    calling `cy.task` in after-hooks, such specs fail before their assertions
    run. Rename the FILE only — `it()`/`describe()` titles keep their
-   apostrophes/parens, so Yuvee test identity and artifact matching are
+   apostrophes/parens, so TestLedger test identity and artifact matching are
    unaffected. Parens are a SECOND failure mode: `--spec` treats `( )` as
    pattern syntax, so a literal paren path matches nothing and the spec is
    SILENTLY DROPPED while the run stays green (caught 2026-08-23: a cell ran
@@ -167,9 +167,9 @@ verify anyway:
    distinct password found**, not automatically one shared
    `CYPRESS_PASSWORD` (a project with per-role accounts needs e.g.
    `CYPRESS_ADMIN_PASSWORD` / `CYPRESS_EMPLOYER_PASSWORD` /
-   `CYPRESS_SEEKER_PASSWORD`); plus `YUVEE_TOKEN`, and variables
-   `YUVEE_API_URL` (current URL is in the channel bookmarks),
-   `YUVEE_PROJECT_ID`.
+   `CYPRESS_SEEKER_PASSWORD`); plus `TESTLEDGER_TOKEN`, and variables
+   `TESTLEDGER_API_URL` (current URL is in the channel bookmarks),
+   `TESTLEDGER_PROJECT_ID`.
 7. **One IT-admin request per new repo** (agreed with Max + IT 2026-08-20)
    — two secrets only an admin can grant, done in one go. Don't write the
    request by hand: have the user run `npm run admin-request` and paste the
@@ -184,7 +184,7 @@ verify anyway:
 
 `grep -rn "cy.fixture(\|selectFile\|fixtures/" cypress/e2e/ cypress/support/`
 and build the list of referenced files vs what `cypress/fixtures/` contains.
-Current exports bundle fixtures (Yuvee's 7 stock files + any project fixtures,
+Current exports bundle fixtures (TestLedger's 7 stock files + any project fixtures,
 project winning on name collisions), so normally everything resolves — this
 step is a VERIFY, not a rebuild. For any referenced file that's genuinely
 missing: generate a placeholder where trivial (a one-page PDF, a small PNG)
@@ -193,7 +193,7 @@ failing spec, so none may be skipped silently.
 
 ## Step 4 — Environments and stale data
 
-1. Flag dead URLs in the env map (Yuvee's `qa` env usually points at an
+1. Flag dead URLs in the env map (TestLedger's `qa` env usually points at an
    expired PR stack — blank it and note that `qa` requires a `base-url` at
    dispatch).
 2. Flag duplicate keys (`BASE_URL` vs `baseUrl`) and normalise to what the
@@ -242,7 +242,7 @@ the generated cell:
 
 ## Step 5b — Rebuild the plans layer from plans.json
 
-Each Yuvee plan becomes ONE of two things, and the mapping is mechanical:
+Each TestLedger plan becomes ONE of two things, and the mapping is mechanical:
 
 1. **Plan with schedules → one scheduled cell** (via `add-test-workflow` in
    template repos, or the reference repo's cell pattern). Feed the answers
@@ -255,7 +255,7 @@ Each Yuvee plan becomes ONE of two things, and the mapping is mechanical:
      exact bug the rename exists to prevent. Record the old→new map in
      MIGRATION.md (a re-export needs it again).
    - environment = `environments[0].key`
-   - cron = the plan's cron string verbatim (Yuvee UTC = GitHub UTC, no math)
+   - cron = the plan's cron string verbatim (TestLedger UTC = GitHub UTC, no math)
    - viewport = the plan's, expressed in the clone's viewport contract
      (see "Viewport contract — detect it first" below): desktop plans →
      `desktop` (1366x768), mobile plans → `mobile` (414x896)
@@ -275,10 +275,10 @@ Each Yuvee plan becomes ONE of two things, and the mapping is mechanical:
      runs EVERY spec, the full-suite-on-prod disaster), and abort if the
      spec COUNT differs from the number the plan defines (catches silent
      list drift after renames/deletions).
-   - Verify the generated cell passes `YUVEE_RUN_URL` (publish step
-     `id: yuvee` → Slack env) — older generator versions may lack it; patch
+   - Verify the generated cell passes `TESTLEDGER_RUN_URL` (publish step
+     `id: testledger` → Slack env) — older generator versions may lack it; patch
      the generated file if so.
-   - **Artifacts/video — parity means FAILURE-ONLY.** Old Yuvee kept
+   - **Artifacts/video — parity means FAILURE-ONLY.** Old TestLedger kept
      video/screenshots only for FAILED tests (verified 2026-08-20). The
      stock template ships `video: false` (no video at all); keep-everything
      is MORE than parity and uploads hundreds of MB per green cell run into
@@ -296,7 +296,7 @@ Each Yuvee plan becomes ONE of two things, and the mapping is mechanical:
      line — `artifacts-path` is not comma-separated), listing only
      directories that exist and are non-empty; the stock manifest step
      hardcodes `cypress/screenshots` and would silently drop videos.
-   - Browser: `plans.json` records what Yuvee ran (usually `chrome`); the
+   - Browser: `plans.json` records what TestLedger ran (usually `chrome`); the
      template cells deliberately run Electron (no browser provisioning).
      Don't silently auto-switch — TELL the team when a plan specifies a
      different browser, and note it in MIGRATION.md; real-Chrome parity is a
@@ -332,7 +332,7 @@ Playwright equivalent, STOP and say so rather than improvising.
 3. Triage failures into: migration issue (fix now) vs app-changed/stale test
    (report, don't chase) vs missing fixture (step 3 list) vs **plan-chained
    spec** — a spec whose first command is a `cy.get`/click with no `cy.visit`
-   or login relied on Yuvee running it after earlier cases in a test plan
+   or login relied on TestLedger running it after earlier cases in a test plan
    (shared session/state). Standalone it can never pass; it needs a preamble
    (login command + navigation) added. Detect these up front: grep specs whose
    body reaches an element before any `visit`/login call.
@@ -345,7 +345,7 @@ Playwright equivalent, STOP and say so rather than improvising.
 ## Step 7 — Final report (always produce)
 
 A `MIGRATION.md` in the repo recording: export date/source project; cases
-skipped by Yuvee (no stored code); fixtures to recreate; frozen/sunset suites
+skipped by TestLedger (no stored code); fixtures to recreate; frozen/sunset suites
 and their trigger for deletion; specs failing for app-change reasons; env
 slugs and their secrets/variables; what was verified green and when. This file
 is the handover — a colleague must be able to take over from it alone.
@@ -353,10 +353,10 @@ is the handover — a colleague must be able to take over from it alone.
 ## Hard rules
 
 - **Production schedules use the exact case list from plans.json — NEVER
-  folder globs.** Yuvee plans are curated prod-safe selections; the same
+  folder globs.** TestLedger plans are curated prod-safe selections; the same
   folders also contain cases that publish real jobs or touch payments.
   A folder glob against prod is how a scheduled run posts live job ads.
-- Desktop viewport = 1366x768 (what Yuvee plans ran with; migration
+- Desktop viewport = 1366x768 (what TestLedger plans ran with; migration
   fidelity). Mobile = 414x896. Don't "improve" viewport sizes during
   migration — that's a post-cut-over decision from analytics.
 

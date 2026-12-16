@@ -155,5 +155,5 @@ channels — and the value can be rotated as above.
 | Approve the `WORKFLOW_GEN_TOKEN` request | GitHub org owner/admin |
 | Create the Slack app and install it | Slack workspace admin |
 | Store `SLACK_BOT_TOKEN` and give repos access | GitHub org owner/admin |
-| Set `SLACK_CHANNEL` and the Yuvee variables | QA engineer |
+| Set `SLACK_CHANNEL` and the TestLedger variables | QA engineer |
 | Ask for any of the above | QA engineer, through your team's usual admin channel |

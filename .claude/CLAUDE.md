@@ -36,20 +36,20 @@ Every workflow that runs the suite sets `VIEWPORT` explicitly:
 
 | `VIEWPORT` | Viewport | `isMobile` / `hasTouch` | Origin |
 |---|---|---|---|
-| `desktop` (config default) | 1366x768 | off | Yuvee desktop plans |
+| `desktop` (config default) | 1366x768 | off | TestLedger desktop plans |
 | `wide` | 1920x1080 | off | commodity desktop panel |
 | `ipad` | 768x1024 portrait | **on** | Cypress `ipad-2`/`ipad-mini` preset |
 | `ipad-landscape` | 1024x768 | **on** | the same device rotated |
-| `mobile` | 414x896 portrait | **on** | Yuvee mobile plans |
+| `mobile` | 414x896 portrait | **on** | TestLedger mobile plans |
 
 **desktop and mobile are migration fidelity, not preference.** 1366x768 is what
-the Yuvee desktop plans actually ran with, and 414x896 is the mobile plans'
-portrait viewport (per `plans.json`). Several Yuvee plans are mobile, so a plan
+the TestLedger desktop plans actually ran with, and 414x896 is the mobile plans'
+portrait viewport (per `plans.json`). Several TestLedger plans are mobile, so a plan
 rebuilt as a desktop-only cell is not the same test. **Those two must never
 drift.** Revisiting them happens after cut-over, from real user analytics — not
 while rebuilding plans that have to match.
 
-The other three carry no such constraint — they exist for suites with no Yuvee
+The other three carry no such constraint — they exist for suites with no TestLedger
 ancestor. Note there is deliberately **no `laptop`**: 1366x768 already *is* a
 laptop-class panel, so a 1280x800 cell beside it renders near-identically for
 double the CI cost and no reviewer can tell why both exist.
@@ -97,7 +97,7 @@ wrong:
 **KNOWN LIMIT, unchanged by the enum:** mobile and tablet modes change viewport,
 touch and Chromium's mobile emulation, but **not** the user agent — it stays
 Desktop Chrome's. A site that sniffs the UA server-side will serve desktop
-markup to a 414x896 window. Deliberate: the Yuvee plans being migrated ran under
+markup to a 414x896 window. Deliberate: the TestLedger plans being migrated ran under
 Cypress, which has no UA emulation at all. Setting `userAgent` is a fidelity
 change worth making on purpose, not a default worth drifting into — and it would
 have to be mirrored in CLAUDE.md, not just the config.
@@ -155,30 +155,30 @@ recently, picked at run time by `scripts/pick-canary.mjs`), `token-expiry-check`
 
 ## Reporting — non-negotiables
 
-**Yuvee is the only report destination.** One run produces two artefacts, each
+**TestLedger is the only report destination.** One run produces two artefacts, each
 with exactly one consumer:
 
 ```
 npx playwright test --reporter=list,json,junit
-├─ junit  → junit.xml    → RingierIMU/yuvee-v2/publisher@v1 → Yuvee
+├─ junit  → junit.xml    → MaxwellMaragia/testledger/publisher@v1 → TestLedger
 └─ json   → results.json → post-cell-summary.mjs     (Slack)
                          → generate-failed-rerun.mjs (rerun)
 ```
 
-- **Yuvee is the report. Never gh-pages, never StatiCrypt, never a
+- **TestLedger is the report. Never gh-pages, never StatiCrypt, never a
   self-hosted HTML bundle.** Reports blew past GitHub's 100MB push limit;
   that path is dead, and the object-store path that replaced it has since been
-  removed in favour of Yuvee alone. The Slack message's `VIEW IN YUVEE` link
+  removed in favour of TestLedger alone. The Slack message's `VIEW IN TESTLEDGER` link
   is the run's report.
-- **Neither reporter is optional.** Drop `junit` and Yuvee receives nothing;
+- **Neither reporter is optional.** Drop `junit` and TestLedger receives nothing;
   drop `json` and both the Slack summary and the failed-rerun generator lose
   their input. `list` is the console log only.
 - `PLAYWRIGHT_JUNIT_OUTPUT_NAME` **must** be set or the JUnit reporter prints
-  XML to stdout and Yuvee receives nothing.
-- **Reporting is additive — it never gates a test result.** The Yuvee publish
+  XML to stdout and TestLedger receives nothing.
+- **Reporting is additive — it never gates a test result.** The TestLedger publish
   step and the Slack post are both `continue-on-error`, so a reporting outage
   cannot turn a green cell red. Keep it that way.
-- `YUVEE_API_URL` **must** include the `https://` scheme, despite the Yuvee
+- `TESTLEDGER_API_URL` **must** include the `https://` scheme, despite the TestLedger
   docs omitting it.
 
 ## Slack reporting — the QA sets exactly one thing
@@ -199,7 +199,7 @@ for public channels.
 
 The token behind it lives in the **org-level GitHub secret
 `SLACK_BOT_TOKEN`**, inherited by every QA repo — the same
-pattern as `YUVEE_API_URL` and `YUVEE_PROJECT_ID`. Each workflow maps
+pattern as `TESTLEDGER_API_URL` and `TESTLEDGER_PROJECT_ID`. Each workflow maps
 it to the env var the scripts read:
 
 ```yaml
@@ -305,13 +305,13 @@ would have posted fine, or waves through one that cannot post at all.
 **This repo contains no infrastructure code, and reporting needs no cloud
 account.** Both destinations are HTTP APIs reached with a token:
 
-- **Yuvee** — `YUVEE_API_URL` and `YUVEE_PROJECT_ID` (variables), `YUVEE_TOKEN`
+- **TestLedger** — `TESTLEDGER_API_URL` and `TESTLEDGER_PROJECT_ID` (variables), `TESTLEDGER_TOKEN`
   (secret).
 - **Slack** — `SLACK_CHANNEL` (variable) plus the inherited
   `SLACK_BOT_TOKEN`, per the section above.
 
 **To onboard a new repo cloned from this one:** set `SLACK_CHANNEL` if the org
-default is not the channel you want, and confirm the Yuvee project ID. Nothing
+default is not the channel you want, and confirm the TestLedger project ID. Nothing
 else — no Terraform to apply, no role to provision, no per-repo cloud secret.
 
 Renaming the repo is safe: nothing derives a resource name from

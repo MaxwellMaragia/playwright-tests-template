@@ -16,7 +16,7 @@ snap-*.yml
 scratch_*.txt
 err.txt
 
-# Generated per run — published to Yuvee and Slack, never committed
+# Generated per run — published to TestLedger and Slack, never committed
 junit.xml
 results.json
 

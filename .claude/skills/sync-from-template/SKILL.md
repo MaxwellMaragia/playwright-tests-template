@@ -166,7 +166,7 @@ template:
   repo added; take template changes to the base.
 - **Reporters live in the workflows, not the config.** CI runs pass
   `--reporter=list,json,junit` with `PLAYWRIGHT_JUNIT_OUTPUT_NAME` set. When
-  merging a workflow, never drop either: without `junit` Yuvee receives
+  merging a workflow, never drop either: without `junit` TestLedger receives
   nothing, and without `json` the Slack summary and the failed-rerun
   generator lose their input.
 - **`fixtures/index.ts` and `fixtures/types.ts`.** `TenantSlug` is derived

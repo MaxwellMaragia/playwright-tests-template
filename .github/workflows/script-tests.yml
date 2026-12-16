@@ -1,7 +1,7 @@
 name: script-tests
 
 # The manifest builder mirrors a contract that lives in another repository
-# (yuvee-v2's ParsedCase::externalKey). Nothing about a drift there would fail a
+# (testledger's ParsedCase::externalKey). Nothing about a drift there would fail a
 # cell — artifacts would just quietly detach from their tests — so the mirror is
 # tested here, on every change to scripts/.
 on:

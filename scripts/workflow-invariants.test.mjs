@@ -39,14 +39,14 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WF_DIR = join(REPO_ROOT, '.github', 'workflows');
 
-// Vendored from RingierIMU/yuvee-v2 publisher/action.yml. If the action gains
+// Vendored from MaxwellMaragia/testledger publisher/action.yml. If the action gains
 // an input, this list is what needs updating — a wrong name here fails loudly
 // instead of being ignored at runtime.
 const PUBLISHER_INPUTS = new Set([
   'api-url', 'token', 'project-id', 'environment-id', 'framework',
   'junit-path', 'junit-max-files', 'artifacts-path', 'artifacts-manifest',
   'plan-id', 'job', 'matrix-key', 'fail-on-error',
-  // Added to the publisher 2026-09-22 (yuvee-v2 PR #114, tag v1.4.0): free-text
+  // Added to the publisher 2026-09-22 (testledger PR #114, tag v1.4.0): free-text
   // release-under-test label, shown as "Release" on the run's Environment card.
   'ref-context',
 ]);
@@ -211,14 +211,14 @@ export function checkWorkflow(name, rawText) {
   const blocks = stepBlocks(lines);
   const problems = [];
   const isPusher = PUSHERS.has(name);
-  const runsSuite = /uses:\s*RingierIMU\/yuvee-v2\/publisher@/.test(text);
+  const runsSuite = /uses:\s*MaxwellMaragia\/testledger\/publisher@/.test(text);
 
   const manifests = [];
   const publishes = [];
 
   for (const block of blocks) {
     // --- publisher inputs, bounded to this step ------------------------------
-    if (findInBlock(lines, block, /uses:\s*RingierIMU\/yuvee-v2\/publisher@/) !== -1) {
+    if (findInBlock(lines, block, /uses:\s*MaxwellMaragia\/testledger\/publisher@/) !== -1) {
       const withIdx = findInBlock(lines, block, /^\s*with:\s*(\{.*\})?\s*$/);
       if (withIdx === -1) {
         problems.push(`${name}: publisher step has no with: block`);
@@ -251,7 +251,7 @@ export function checkWorkflow(name, rawText) {
     // Structural, not by display name: renaming the step must not silently
     // switch the parity check off.
     if (findInBlock(lines, block, /build-artifact-manifest\.mjs/) !== -1
-        || (stepName(lines, block) || '') === 'Build Yuvee artifact manifest') {
+        || (stepName(lines, block) || '') === 'Build TestLedger artifact manifest') {
       manifests.push(block);
     }
   }
@@ -311,14 +311,14 @@ export function checkWorkflow(name, rawText) {
     problems.push(`${name}: sets MOBILE_VIEWPORT, which the runner config no longer reads — use VIEWPORT: <desktop|wide|ipad|ipad-landscape|mobile>`);
   }
 
-  // --- the Yuvee run link is actually wired -----------------------------------
-  // The publisher exposes a `yuvee-run-url` output and post-cell-summary.mjs
-  // turns it into the "VIEW IN YUVEE" link. NOTHING fails when the wire is
-  // missing: the cell runs, publishes to Yuvee, posts to Slack, and the link is
+  // --- the TestLedger run link is actually wired -----------------------------------
+  // The publisher exposes a `testledger-run-url` output and post-cell-summary.mjs
+  // turns it into the "VIEW IN TESTLEDGER" link. NOTHING fails when the wire is
+  // missing: the cell runs, publishes to TestLedger, posts to Slack, and the link is
   // simply absent — so a cell generated before the wire existed shipped without
   // it and stayed green. This is the check that makes that visible.
   //
-  // Keyed off the publish step's own id rather than the literal string "yuvee",
+  // Keyed off the publish step's own id rather than the literal string "testledger",
   // so renaming the step id keeps the pair consistent instead of silently
   // passing.
   const slackSteps = blocks.filter((b) => findInBlock(lines, b, /post-cell-summary\.mjs/) !== -1);
@@ -326,16 +326,16 @@ export function checkWorkflow(name, rawText) {
     for (const block of publishes) {
       const idIdx = findInBlock(lines, block, /^\s*id:\s*["']?[A-Za-z0-9_-]+["']?\s*$/);
       if (idIdx === -1) {
-        problems.push(`${name}: a Yuvee publish step has no id, so its yuvee-run-url output cannot be referenced — the VIEW IN YUVEE link would be silently absent from Slack`);
+        problems.push(`${name}: a TestLedger publish step has no id, so its testledger-run-url output cannot be referenced — the VIEW IN TESTLEDGER link would be silently absent from Slack`);
         continue;
       }
       const id = /id:\s*["']?([A-Za-z0-9_-]+)/.exec(lines[idIdx])[1];
-      // Optional quotes: `YUVEE_RUN_URL: "${{ ... }}"` is valid YAML with identical
+      // Optional quotes: `TESTLEDGER_RUN_URL: "${{ ... }}"` is valid YAML with identical
       // behaviour, and a formatter could introduce it. Requiring the bare form
       // made this invariant FAIL a correctly wired workflow — verified. Same
       // allowance the step-id check above makes for `id: "junit"`.
       // Anchored across the WHOLE value, not just a prefix match: unanchored,
-      // `${{ steps.yuvee.outputs.yuvee-run-url }}-ignored` satisfied this check
+      // `${{ steps.testledger.outputs.testledger-run-url }}-ignored` satisfied this check
       // and then reached Slack as a broken link. codeView has already stripped
       // inline comments, so `$` is the real end of the value.
       // The quote is CAPTURED and back-referenced, so whitespace is allowed only
@@ -343,17 +343,17 @@ export function checkWorkflow(name, rawText) {
       // quote and the padding independent, `" ${{ ... }} "` passed here and YAML
       // kept the spaces, handing Slack a malformed URL.
       const wired = new RegExp(
-        `^\\s*YUVEE_RUN_URL:\\s*(["'])?\\$\\{\\{\\s*steps\\.${id}\\.outputs\\.yuvee-run-url\\s*\\}\\}\\1\\s*$`);
+        `^\\s*TESTLEDGER_RUN_URL:\\s*(["'])?\\$\\{\\{\\s*steps\\.${id}\\.outputs\\.testledger-run-url\\s*\\}\\}\\1\\s*$`);
       // Bounded to the step that actually runs post-cell-summary.mjs — an env
       // var only reaches the script if it is on THAT step. Searching the whole
-      // workflow accepted YUVEE_RUN_URL on any unrelated step (verified), which
+      // workflow accepted TESTLEDGER_RUN_URL on any unrelated step (verified), which
       // is exactly the leak every other check in this file is block-bounded to
       // avoid.
       if (!slackSteps.some((sb) => findInBlock(lines, sb, wired) !== -1)) {
-        problems.push(`${name}: publishes to Yuvee as steps.${id} but the step running post-cell-summary.mjs does not set YUVEE_RUN_URL from steps.${id}.outputs.yuvee-run-url — Slack would post without the VIEW IN YUVEE link`);
+        problems.push(`${name}: publishes to TestLedger as steps.${id} but the step running post-cell-summary.mjs does not set TESTLEDGER_RUN_URL from steps.${id}.outputs.testledger-run-url — Slack would post without the VIEW IN TESTLEDGER link`);
       }
       // The outcome is the other half of the same wire. The publish step is
-      // continue-on-error, so a failed publish removes the VIEW IN YUVEE link
+      // continue-on-error, so a failed publish removes the VIEW IN TESTLEDGER link
       // and changes nothing else — without the outcome post-cell-summary.mjs
       // cannot tell that apart from a normal run, and posts a summary whose
       // only report link is silently gone. Same optional-quote allowance.
@@ -365,9 +365,9 @@ export function checkWorkflow(name, rawText) {
       // the padding, so the reporter receives " failure " and compares it
       // exactly against 'failure' — no match, no warning, invariant green.
       const outcomeWired = new RegExp(
-        `^\\s*YUVEE_OUTCOME:\\s*(["'])?\\$\\{\\{\\s*steps\\.${id}\\.outcome\\s*\\}\\}\\1\\s*$`);
+        `^\\s*TESTLEDGER_OUTCOME:\\s*(["'])?\\$\\{\\{\\s*steps\\.${id}\\.outcome\\s*\\}\\}\\1\\s*$`);
       if (!slackSteps.some((sb) => findInBlock(lines, sb, outcomeWired) !== -1)) {
-        problems.push(`${name}: publishes to Yuvee as steps.${id} but the step running post-cell-summary.mjs does not set YUVEE_OUTCOME from steps.${id}.outcome — a failed publish would post as a normal run with its report link silently missing`);
+        problems.push(`${name}: publishes to TestLedger as steps.${id} but the step running post-cell-summary.mjs does not set TESTLEDGER_OUTCOME from steps.${id}.outcome — a failed publish would post as a normal run with its report link silently missing`);
       }
     }
   }
@@ -435,7 +435,7 @@ test('every workflow in this repo satisfies the invariants', () => {
 // but nothing ever executed it — so a template that drifted from these
 // invariants would keep generating broken cells while the repo's own workflows
 // stayed green. That is exactly how a generated cell shipped with no VIEW IN
-// YUVEE wiring. Render the template with plausible values and hold it to the
+// TESTLEDGER wiring. Render the template with plausible values and hold it to the
 // SAME checks the real workflows face.
 test("the add-test-workflow skill's cell template satisfies every invariant", () => {
   const skill = join(REPO_ROOT, '.claude', 'skills', 'add-test-workflow', 'SKILL.md');
@@ -501,7 +501,7 @@ test('the failed-rerun template satisfies every invariant', () => {
 // The checker is only worth having if it FAILS on the real historical bugs.
 
 test('catches the wrong publisher input name (the artifact-paths bug)', () => {
-  const bad = `${HEAD}${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+  const bad = `${HEAD}${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
           artifact-paths: cypress/screenshots
@@ -513,7 +513,7 @@ test('catches the wrong publisher input name (the artifact-paths bug)', () => {
 // search, the publisher step below borrows the LATER step's with: block and
 // reports nothing wrong.
 test('catches a publisher step with no with: block, even when a later step has one', () => {
-  const bad = `${HEAD}${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+  const bad = `${HEAD}${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
       - uses: actions/upload-artifact@v4
         with:
           name: results
@@ -531,7 +531,7 @@ on:
 jobs:
   test:
     steps:
-${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -545,7 +545,7 @@ ${onLine}
 jobs:
   test:
     steps:
-${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -561,7 +561,7 @@ on:
 jobs:
   test:
     steps:
-${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -594,12 +594,12 @@ test('does NOT flag the PAT-pushing maintenance workflows', () => {
 });
 
 test('catches a manifest step gated on a step id that does not exist', () => {
-  const bad = `${HEAD}${CHECKOUT}      - name: Build Yuvee artifact manifest
+  const bad = `${HEAD}${CHECKOUT}      - name: Build TestLedger artifact manifest
         if: always() && steps.junit.outputs.produced == 'true'
         id: artifacts
-      - name: Publish test results to Yuvee
+      - name: Publish test results to TestLedger
         if: always()
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -611,7 +611,7 @@ test('catches a manifest step gated on a step id that does not exist', () => {
 // The old fixed 8-line lookahead lost the `if:` as soon as a step grew a
 // comment block or env vars — reporting "if (null) != if (null)" as a pass.
 test('finds if: even when it sits far down a long step block', () => {
-  const bad = `${HEAD}${CHECKOUT}      - name: Build Yuvee artifact manifest
+  const bad = `${HEAD}${CHECKOUT}      - name: Build TestLedger artifact manifest
         id: artifacts
         env:
           A: "1"
@@ -624,9 +624,9 @@ test('finds if: even when it sits far down a long step block', () => {
         if: always() && steps.nope.outputs.x == 'true'
         run: |
           echo hi
-      - name: Publish test results to Yuvee
+      - name: Publish test results to TestLedger
         if: always()
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -673,12 +673,12 @@ test('a leftover MOBILE_VIEWPORT satisfies nothing and is reported', () => {
 });
 
 // ---------------------------------------------------------------------------
-// The Yuvee run link, as bad-workflow fixtures. Every other invariant in this
+// The TestLedger run link, as bad-workflow fixtures. Every other invariant in this
 // file has these; this one shipped with only passing-template coverage, so
 // nothing stopped the CHECKER itself from regressing.
 
-const PUBLISH = (id) => `      - name: Publish test results to Yuvee
-${id ? `        id: ${id}\n` : ''}        uses: RingierIMU/yuvee-v2/publisher@v1
+const PUBLISH = (id) => `      - name: Publish test results to TestLedger
+${id ? `        id: ${id}\n` : ''}        uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -688,57 +688,57 @@ ${env ? `        env:\n          ${env}\n` : ''}        run: node scripts/post-c
 `;
 // Correct wiring is BOTH halves: the URL is the link, the outcome is what
 // distinguishes "no link because the publish failed" from a normal run.
-const WIRED_URL = 'YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}';
-const WIRED_OUTCOME = 'YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}';
+const WIRED_URL = 'TESTLEDGER_RUN_URL: ${{ steps.testledger.outputs.testledger-run-url }}';
+const WIRED_OUTCOME = 'TESTLEDGER_OUTCOME: ${{ steps.testledger.outcome }}';
 const WIRED = `${WIRED_URL}\n          ${WIRED_OUTCOME}`;
 
-test('a correctly wired Yuvee run link produces no finding', () => {
-  const good = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(WIRED)}`;
+test('a correctly wired TestLedger run link produces no finding', () => {
+  const good = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(WIRED)}`;
   assert.deepEqual(checkWorkflow('good.yml', good), []);
 });
 
 // Pins the quote allowance: these three are the same wiring, and all must pass.
-test('a quoted or loosely spaced YUVEE_RUN_URL expression is accepted', () => {
-  for (const v of ['${{ steps.yuvee.outputs.yuvee-run-url }}',
-                   '"${{ steps.yuvee.outputs.yuvee-run-url }}"',
-                   "'${{ steps.yuvee.outputs.yuvee-run-url }}'",
-                   '${{  steps.yuvee.outputs.yuvee-run-url  }}']) {
-    const good = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(`YUVEE_RUN_URL: ${v}\n          ${WIRED_OUTCOME}`)}`;
+test('a quoted or loosely spaced TESTLEDGER_RUN_URL expression is accepted', () => {
+  for (const v of ['${{ steps.testledger.outputs.testledger-run-url }}',
+                   '"${{ steps.testledger.outputs.testledger-run-url }}"',
+                   "'${{ steps.testledger.outputs.testledger-run-url }}'",
+                   '${{  steps.testledger.outputs.testledger-run-url  }}']) {
+    const good = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(`TESTLEDGER_RUN_URL: ${v}\n          ${WIRED_OUTCOME}`)}`;
     assert.deepEqual(checkWorkflow('good.yml', good), [], `rejected an equivalent form: ${v}`);
   }
 });
 
 // The outcome half gets the same three checks the URL half has: missing,
 // quote-tolerant, and not-on-the-Slack-step.
-test('catches a Slack step that never sets YUVEE_OUTCOME', () => {
-  const bad = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(WIRED_URL)}`;
-  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set YUVEE_OUTCOME/.test(x)),
+test('catches a Slack step that never sets TESTLEDGER_OUTCOME', () => {
+  const bad = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(WIRED_URL)}`;
+  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set TESTLEDGER_OUTCOME/.test(x)),
     'the outcome wire must be enforced too, not just the URL wire');
 });
 
-test('a quoted or loosely spaced YUVEE_OUTCOME expression is accepted', () => {
-  for (const v of ['${{ steps.yuvee.outcome }}',
-                   '"${{ steps.yuvee.outcome }}"',
-                   "'${{ steps.yuvee.outcome }}'",
-                   '${{  steps.yuvee.outcome  }}']) {
-    const good = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(`${WIRED_URL}\n          YUVEE_OUTCOME: ${v}`)}`;
+test('a quoted or loosely spaced TESTLEDGER_OUTCOME expression is accepted', () => {
+  for (const v of ['${{ steps.testledger.outcome }}',
+                   '"${{ steps.testledger.outcome }}"',
+                   "'${{ steps.testledger.outcome }}'",
+                   '${{  steps.testledger.outcome  }}']) {
+    const good = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(`${WIRED_URL}\n          TESTLEDGER_OUTCOME: ${v}`)}`;
     assert.deepEqual(checkWorkflow('good.yml', good), [], `rejected an equivalent form: ${v}`);
   }
 });
 
-test('YUVEE_OUTCOME on a step other than the Slack step is not accepted', () => {
+test('TESTLEDGER_OUTCOME on a step other than the Slack step is not accepted', () => {
   const stray = `      - name: Unrelated
         env:
           ${WIRED_OUTCOME}
         run: echo hi
 `;
-  const bad = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${stray}${SLACK(WIRED_URL)}`;
-  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set YUVEE_OUTCOME/.test(x)),
+  const bad = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${stray}${SLACK(WIRED_URL)}`;
+  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set TESTLEDGER_OUTCOME/.test(x)),
     'an env var only reaches the script if it sits on THAT step');
 });
 
 test('the outcome check follows a renamed publish step id', () => {
-  const bad = `${HEAD}${CHECKOUT}${PUBLISH('publish')}${SLACK('YUVEE_RUN_URL: ${{ steps.publish.outputs.yuvee-run-url }}')}`;
+  const bad = `${HEAD}${CHECKOUT}${PUBLISH('publish')}${SLACK('TESTLEDGER_RUN_URL: ${{ steps.publish.outputs.testledger-run-url }}')}`;
   const p = checkWorkflow('bad.yml', bad);
   assert.ok(p.some((x) => /steps\.publish\.outcome/.test(x)), p.join('; '));
 });
@@ -746,15 +746,15 @@ test('the outcome check follows a renamed publish step id', () => {
 // Both halves are anchored to the whole value. Unanchored, a trailing fragment
 // passed CI and then broke at runtime — a dead link for the URL, and for the
 // outcome a value matching none of the reporter's states, silencing the warning.
-test('a trailing fragment on either Yuvee wire is rejected', () => {
-  const badUrl = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(
-    `YUVEE_RUN_URL: ${'${{ steps.yuvee.outputs.yuvee-run-url }}-ignored'}\n          ${WIRED_OUTCOME}`)}`;
-  assert.ok(checkWorkflow('bad.yml', badUrl).some((x) => /does not set YUVEE_RUN_URL/.test(x)),
+test('a trailing fragment on either TestLedger wire is rejected', () => {
+  const badUrl = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(
+    `TESTLEDGER_RUN_URL: ${'${{ steps.testledger.outputs.testledger-run-url }}-ignored'}\n          ${WIRED_OUTCOME}`)}`;
+  assert.ok(checkWorkflow('bad.yml', badUrl).some((x) => /does not set TESTLEDGER_RUN_URL/.test(x)),
     'a trailing fragment must not satisfy the URL wire');
 
-  const badOutcome = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(
-    `${WIRED_URL}\n          YUVEE_OUTCOME: ${'${{ steps.yuvee.outcome }}-ignored'}`)}`;
-  assert.ok(checkWorkflow('bad.yml', badOutcome).some((x) => /does not set YUVEE_OUTCOME/.test(x)),
+  const badOutcome = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(
+    `${WIRED_URL}\n          TESTLEDGER_OUTCOME: ${'${{ steps.testledger.outcome }}-ignored'}`)}`;
+  assert.ok(checkWorkflow('bad.yml', badOutcome).some((x) => /does not set TESTLEDGER_OUTCOME/.test(x)),
     'a trailing fragment must not satisfy the outcome wire');
 });
 
@@ -762,21 +762,21 @@ test('a trailing fragment on either Yuvee wire is rejected', () => {
 // spaces, so the URL arrives malformed and the outcome arrives as " failure ",
 // which the reporter compares exactly against 'failure' and never matches —
 // invariant green, warning silently dead.
-test('a quoted Yuvee value padded inside the quotes is rejected', () => {
-  const padUrl = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(
-    `YUVEE_RUN_URL: ${'" ${{ steps.yuvee.outputs.yuvee-run-url }} "'}\n          ${WIRED_OUTCOME}`)}`;
-  assert.ok(checkWorkflow('bad.yml', padUrl).some((x) => /does not set YUVEE_RUN_URL/.test(x)),
+test('a quoted TestLedger value padded inside the quotes is rejected', () => {
+  const padUrl = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(
+    `TESTLEDGER_RUN_URL: ${'" ${{ steps.testledger.outputs.testledger-run-url }} "'}\n          ${WIRED_OUTCOME}`)}`;
+  assert.ok(checkWorkflow('bad.yml', padUrl).some((x) => /does not set TESTLEDGER_RUN_URL/.test(x)),
     'padding inside the quotes must not satisfy the URL wire');
 
-  const padOut = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(
-    `${WIRED_URL}\n          YUVEE_OUTCOME: ${'" ${{ steps.yuvee.outcome }} "'}`)}`;
-  assert.ok(checkWorkflow('bad.yml', padOut).some((x) => /does not set YUVEE_OUTCOME/.test(x)),
+  const padOut = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(
+    `${WIRED_URL}\n          TESTLEDGER_OUTCOME: ${'" ${{ steps.testledger.outcome }} "'}`)}`;
+  assert.ok(checkWorkflow('bad.yml', padOut).some((x) => /does not set TESTLEDGER_OUTCOME/.test(x)),
     'padding inside the quotes must not satisfy the outcome wire');
 
   // ...while a mismatched quote pair is not accidentally allowed either.
-  const mismatched = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(
-    `${WIRED_URL}\n          YUVEE_OUTCOME: ${'"${{ steps.yuvee.outcome }}\''}`)}`;
-  assert.ok(checkWorkflow('bad.yml', mismatched).some((x) => /does not set YUVEE_OUTCOME/.test(x)),
+  const mismatched = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(
+    `${WIRED_URL}\n          TESTLEDGER_OUTCOME: ${'"${{ steps.testledger.outcome }}\''}`)}`;
+  assert.ok(checkWorkflow('bad.yml', mismatched).some((x) => /does not set TESTLEDGER_OUTCOME/.test(x)),
     'the closing quote must match the opening one');
 });
 
@@ -784,55 +784,55 @@ test('a quoted Yuvee value padded inside the quotes is rejected', () => {
 // so it must never read as correctly wired. The backreference is mandatory;
 // JavaScript matches it as empty when the optional group did not participate,
 // which is what keeps the unquoted form valid.
-test('an unclosed quote on either Yuvee wire is rejected', () => {
-  const badUrl = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(
-    `YUVEE_RUN_URL: ${'"${{ steps.yuvee.outputs.yuvee-run-url }}'}\n          ${WIRED_OUTCOME}`)}`;
-  assert.ok(checkWorkflow('bad.yml', badUrl).some((x) => /does not set YUVEE_RUN_URL/.test(x)),
+test('an unclosed quote on either TestLedger wire is rejected', () => {
+  const badUrl = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(
+    `TESTLEDGER_RUN_URL: ${'"${{ steps.testledger.outputs.testledger-run-url }}'}\n          ${WIRED_OUTCOME}`)}`;
+  assert.ok(checkWorkflow('bad.yml', badUrl).some((x) => /does not set TESTLEDGER_RUN_URL/.test(x)),
     'an unclosed quote must not satisfy the URL wire');
 
-  const badOut = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(
-    `${WIRED_URL}\n          YUVEE_OUTCOME: ${'"${{ steps.yuvee.outcome }}'}`)}`;
-  assert.ok(checkWorkflow('bad.yml', badOut).some((x) => /does not set YUVEE_OUTCOME/.test(x)),
+  const badOut = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(
+    `${WIRED_URL}\n          TESTLEDGER_OUTCOME: ${'"${{ steps.testledger.outcome }}'}`)}`;
+  assert.ok(checkWorkflow('bad.yml', badOut).some((x) => /does not set TESTLEDGER_OUTCOME/.test(x)),
     'an unclosed quote must not satisfy the outcome wire');
 });
 
-test('catches a Yuvee publish step with no id', () => {
+test('catches a TestLedger publish step with no id', () => {
   const bad = `${HEAD}${CHECKOUT}${PUBLISH(null)}${SLACK(WIRED)}`;
   assert.ok(checkWorkflow('bad.yml', bad).some((x) => /publish step has no id/.test(x)));
 });
 
-test('catches a Slack step that never sets YUVEE_RUN_URL', () => {
-  const bad = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}${SLACK(null)}`;
-  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set YUVEE_RUN_URL/.test(x)));
+test('catches a Slack step that never sets TESTLEDGER_RUN_URL', () => {
+  const bad = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}${SLACK(null)}`;
+  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set TESTLEDGER_RUN_URL/.test(x)));
 });
 
 // The leak Copilot found: an unbounded search accepted the env var anywhere in
-// the file, so a YUVEE_RUN_URL on an unrelated step satisfied the check while
+// the file, so a TESTLEDGER_RUN_URL on an unrelated step satisfied the check while
 // post-cell-summary.mjs received nothing.
-test('catches YUVEE_RUN_URL set on a step other than the Slack step', () => {
-  const bad = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}      - name: Unrelated step
+test('catches TESTLEDGER_RUN_URL set on a step other than the Slack step', () => {
+  const bad = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}      - name: Unrelated step
         env:
           ${WIRED}
         run: echo hi
 ${SLACK(null)}`;
-  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set YUVEE_RUN_URL/.test(x)),
+  assert.ok(checkWorkflow('bad.yml', bad).some((x) => /does not set TESTLEDGER_RUN_URL/.test(x)),
     'the env var must be bound to the step that runs post-cell-summary.mjs');
 });
 
 // A renamed publish step id must keep the pair consistent, not silently pass.
 test('the check follows a renamed publish step id', () => {
-  const good = `${HEAD}${CHECKOUT}${PUBLISH('publish')}${SLACK('YUVEE_RUN_URL: ${{ steps.publish.outputs.yuvee-run-url }}\n          YUVEE_OUTCOME: ${{ steps.publish.outcome }}')}`;
+  const good = `${HEAD}${CHECKOUT}${PUBLISH('publish')}${SLACK('TESTLEDGER_RUN_URL: ${{ steps.publish.outputs.testledger-run-url }}\n          TESTLEDGER_OUTCOME: ${{ steps.publish.outcome }}')}`;
   assert.deepEqual(checkWorkflow('good.yml', good), []);
 
   const bad = `${HEAD}${CHECKOUT}${PUBLISH('publish')}${SLACK(WIRED)}`;
   assert.ok(checkWorkflow('bad.yml', bad).some((x) => /steps\.publish/.test(x)),
-    'a YUVEE_RUN_URL pointing at the wrong step id must fail');
+    'a TESTLEDGER_RUN_URL pointing at the wrong step id must fail');
 });
 
 // A workflow that publishes but never posts to Slack is legitimate — demanding
 // the wire there would be the checker inventing a rule of its own.
 test('a publish step with no Slack step in the workflow is not flagged', () => {
-  const good = `${HEAD}${CHECKOUT}${PUBLISH('yuvee')}`;
+  const good = `${HEAD}${CHECKOUT}${PUBLISH('testledger')}`;
   assert.deepEqual(checkWorkflow('good.yml', good), []);
 });
 
@@ -845,7 +845,7 @@ on: [workflow_dispatch] # deliberately never push or pull_request
 jobs:
   test:
     steps:
-${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -875,13 +875,13 @@ test('a commented-out VIEWPORT does NOT satisfy the viewport invariant', () => {
 });
 
 test('trailing comments on if: do not create a false parity mismatch', () => {
-  const good = `${HEAD}${CHECKOUT}      - name: Build Yuvee artifact manifest
+  const good = `${HEAD}${CHECKOUT}      - name: Build TestLedger artifact manifest
         if: always()   # bounded to a produced junit
         id: artifacts
         run: node scripts/build-artifact-manifest.mjs
-      - name: Publish test results to Yuvee
+      - name: Publish test results to TestLedger
         if: always()
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
           artifacts-path: x
@@ -895,7 +895,7 @@ test('trailing comments on if: do not create a false parity mismatch', () => {
 
 test('with: accepts a trailing comment and an inline map', () => {
   for (const withLine of ['        with: # inputs below', '        with: { junit-path: junit.xml }']) {
-    const good = `${HEAD}${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+    const good = `${HEAD}${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
 ${withLine}
           junit-path: junit.xml
 `;
@@ -905,7 +905,7 @@ ${withLine}
 });
 
 test('an inline with: map still has its keys validated', () => {
-  const bad = `${HEAD}${CHECKOUT}      - uses: RingierIMU/yuvee-v2/publisher@v1
+  const bad = `${HEAD}${CHECKOUT}      - uses: MaxwellMaragia/testledger/publisher@v1
         with: { junit-path: junit.xml, artifact-paths: shots }
 `;
   assert.ok(checkWorkflow('bad.yml', bad).some((x) => /artifact-paths/.test(x)));
@@ -916,12 +916,12 @@ test('a quoted or commented id: still satisfies the step-id reference check', ()
     const good = `${HEAD}${CHECKOUT}      - name: Merge
 ${idLine}
         run: echo hi
-      - name: Build Yuvee artifact manifest
+      - name: Build TestLedger artifact manifest
         if: always() && steps.junit.outputs.produced == 'true'
         run: node scripts/build-artifact-manifest.mjs
-      - name: Publish test results to Yuvee
+      - name: Publish test results to TestLedger
         if: always() && steps.junit.outputs.produced == 'true'
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;
@@ -934,9 +934,9 @@ test('the manifest step is found structurally, so a rename cannot disable parity
   const bad = `${HEAD}${CHECKOUT}      - name: Prepare artefact mapping
         if: always() && steps.nope.outputs.x == 'true'
         run: node scripts/build-artifact-manifest.mjs
-      - name: Publish test results to Yuvee
+      - name: Publish test results to TestLedger
         if: always()
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
           junit-path: junit.xml
 `;

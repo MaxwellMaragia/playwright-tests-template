@@ -7,7 +7,7 @@ description: Add a new scheduled test cell (GitHub Actions workflow) to this Pla
 
 A **cell** is one scheduled test run: `<suite>-<viewport>-<tenant>` — e.g.
 `smoke-mobile-bm`, `seo-desktop-brk`. One cell = one workflow file = one Slack
-message = one Yuvee run. The viewport is part of the name because a suite's
+message = one TestLedger run. The viewport is part of the name because a suite's
 runs at different viewports are different cells, not one cell run several
 ways.
 
@@ -115,7 +115,7 @@ first line of that `run:` block.
 > steps with `bash -e`, where extglob is **OFF** by default. Without the
 > `shopt`, bash fails to *parse* the script before a single test runs. The
 > test step is `continue-on-error: true`, so the parse error is swallowed and
-> neither `junit.xml` nor `results.json` is written — Yuvee receives nothing
+> neither `junit.xml` nor `results.json` is written — TestLedger receives nothing
 > and Slack posts its "no results.json" message instead of a result. The final
 > gate still marks the cell failed, but the actual cause is visible only in the
 > test step's own log. Cost a full debugging cycle on 2026-06-23 across two
@@ -251,7 +251,7 @@ The chosen slug becomes `--project=<slug>`.
 
 Ask which viewport this cell runs at. **There is no default** — the answer
 becomes a segment of the cell name in Step 5, and a cell cannot inherit half its
-own name. Several Yuvee plans are mobile, and a mobile plan rebuilt as a desktop
+own name. Several TestLedger plans are mobile, and a mobile plan rebuilt as a desktop
 cell is not the same test, so ask every time.
 
 There are five viewports and `AskUserQuestion` allows only **four options per
@@ -283,12 +283,12 @@ Five things to say plainly if they come up:
 - **The answer names the cell.** `{{VIEWPORT}}` is the middle segment of
   `<suite>-<viewport>-<tenant>` — `smoke-mobile-bm`, `seo-ipad-brk`. Two
   viewports of the same suite against the same tenant are two separate cells:
-  separate workflow files, separate Slack messages, separate Yuvee runs. Step 5 has the full derivation.
+  separate workflow files, separate Slack messages, separate TestLedger runs. Step 5 has the full derivation.
 - **desktop and mobile are migration fidelity, not preference.** 1366x768 is
-  what the Yuvee desktop plans actually ran with; 414x896 is the mobile plans'
+  what the TestLedger desktop plans actually ran with; 414x896 is the mobile plans'
   portrait viewport. Revisiting *those two* happens after cut-over, from real
   user analytics. `wide`, `ipad` and `ipad-landscape` carry no such constraint —
-  they exist for suites with no Yuvee ancestor.
+  they exist for suites with no TestLedger ancestor.
 - **There is deliberately no `laptop`.** 1366x768 already is a laptop-class
   panel, so a 1280x800 cell beside it renders near-identically for double the
   CI cost. If someone asks for one, offer `wide` instead: the useful gap is
@@ -324,7 +324,7 @@ mobile runs of one suite against one tenant share a single cell name, colliding
 on four things: the workflow filename, the concurrency group, the results
 artifact, and the Slack cell name — `post-cell-summary.mjs` builds that as
 `${SUITE}-${TENANT}`, so both cells post under one name and no reader can tell
-which viewport a result came from. Yuvee is not the fourth item: it keys run
+which viewport a result came from. TestLedger is not the fourth item: it keys run
 identity on the GitHub run, not the cell name, so the two runs stay distinct
 there — but it receives no cell name at all, so the workflow name is its only
 handle on which shape was under test.
@@ -352,7 +352,7 @@ Everything below derives from `<cell>` and must stay consistent:
 `VIEWPORT` is what actually sets the viewport; the name segment only
 describes it. **They must agree.** A cell called `…-mobile-…` running
 `VIEWPORT: desktop` is worse than either half of that mistake alone,
-because the workflow name, the Slack message and the Yuvee run all then label
+because the workflow name, the Slack message and the TestLedger run all then label
 a desktop run as mobile, and nothing in the output contradicts
 them. Step 8 checks the pair explicitly.
 
@@ -405,9 +405,9 @@ failure already paid for. **Check them before you write, and again in Step 8.**
 
 Never `pull_request`. Never `push`. A QA suite triggered by a pull request
 runs attacker-authored code paths against a job that can read this repo's
-secrets — the Slack bot token, the Yuvee ingestion token, the shared test
+secrets — the Slack bot token, the TestLedger ingestion token, the shared test
 password — and a fork PR is opened by anyone. It would also post a Slack
-message and create a Yuvee run per PR, which is noise that trains people to
+message and create a TestLedger run per PR, which is noise that trains people to
 ignore the channel.
 
 If someone wants pre-merge feedback, that is what the on-demand workflow
@@ -550,7 +550,7 @@ jobs:
           TEST_PASSWORD: ${{ secrets.CYPRESS_PASSWORD }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
           # Without this the JUnit reporter prints XML to stdout
-          # instead of writing a file for the Yuvee publisher.
+          # instead of writing a file for the TestLedger publisher.
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit.xml
         run: |
           npx playwright test \
@@ -568,9 +568,9 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # Publish JUnit results to Yuvee.
+      # Publish JUnit results to TestLedger.
       #
-      # continue-on-error so a Yuvee outage cannot turn a green test cell red —
+      # continue-on-error so a TestLedger outage cannot turn a green test cell red —
       # a reporting problem must not masquerade as a test failure.
       # Correlate screenshots and traces to the individual test that produced them.
       # Without a manifest the publisher still uploads every artifact, but
@@ -582,7 +582,7 @@ jobs:
       # The publisher walks artifacts-path and uploads whatever it finds, so
       # skipping these in the manifest is not enough — they must not be on
       # disk. Playwright writes test-results/.last-run.json on EVERY run,
-      # green ones included; left in, Yuvee collects one junk run-level
+      # green ones included; left in, TestLedger collects one junk run-level
       # attachment per run forever. Safe to delete: CI checks out fresh and
       # never uses --last-failed.
       - name: Drop runner bookkeeping from the artifact dirs
@@ -596,7 +596,7 @@ jobs:
             find "$d" -type f -name '.*' -print -delete
           done
 
-      - name: Build Yuvee artifact manifest
+      - name: Build TestLedger artifact manifest
         # Must match the publish step's condition exactly. There is no
         # `id: junit` step in this repo — Playwright writes junit.xml directly —
         # so gating on steps.junit.outputs.produced silently skips this step
@@ -609,7 +609,7 @@ jobs:
           node scripts/build-artifact-manifest.mjs
           # Publisher paths derive from ARTIFACT_DIRS (one per line, only
           # existing non-empty dirs) - never hardcode a directory here, or
-          # enabling video records files that silently never reach Yuvee.
+          # enabling video records files that silently never reach TestLedger.
           FOUND=()
           IFS=',' read -ra DIRS <<< "$ARTIFACT_DIRS"
           for d in "${DIRS[@]}"; do
@@ -641,15 +641,15 @@ jobs:
           TENANT: {{TENANT}}
         run: node scripts/build-ref-context.mjs >> "$GITHUB_OUTPUT"
 
-      - name: Publish test results to Yuvee
-        id: yuvee
+      - name: Publish test results to TestLedger
+        id: testledger
         if: always()
         continue-on-error: true
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
-          api-url: ${{ vars.YUVEE_API_URL }}
-          token: ${{ secrets.YUVEE_TOKEN }}
-          project-id: ${{ vars.YUVEE_PROJECT_ID }}
+          api-url: ${{ vars.TESTLEDGER_API_URL }}
+          token: ${{ secrets.TESTLEDGER_TOKEN }}
+          project-id: ${{ vars.TESTLEDGER_PROJECT_ID }}
           environment-id: {{TENANT}}
           framework: playwright
           ref-context: ${{ steps.refctx.outputs.label }}
@@ -688,16 +688,16 @@ jobs:
           # NOTE: github.run_started_at does not exist in the github context.
           # Omitted deliberately — post-cell-summary.mjs defaults RUN_TIMESTAMP
           # to the current time.
-          # Yuvee run detail page, from the publisher's yuvee-run-url output.
+          # TestLedger run detail page, from the publisher's testledger-run-url output.
           # the only report link in the message. The step id above is what
           # makes it referenceable; drop either half and Slack posts with no
-          # VIEW IN YUVEE link and nothing fails.
-          YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}
+          # VIEW IN TESTLEDGER link and nothing fails.
+          TESTLEDGER_RUN_URL: ${{ steps.testledger.outputs.testledger-run-url }}
           # The outcome, not just the URL. The publish step is
-          # continue-on-error, so a failed publish removes the VIEW IN YUVEE
+          # continue-on-error, so a failed publish removes the VIEW IN TESTLEDGER
           # link and changes nothing else — without this the Slack summary
           # looks like any other run, minus the only link to its report.
-          YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}
+          TESTLEDGER_OUTCOME: ${{ steps.testledger.outcome }}
         run: node scripts/post-cell-summary.mjs
 
       - name: Mark cell failed if tests failed
@@ -771,18 +771,18 @@ elif grep -qE "^ +VIEWPORT: ${want}\$" "$f"; then
 else
   echo "FAIL: -${want}- in the name but VIEWPORT is not ${want}"
 fi
-# The VIEW IN YUVEE link must be wired: the publisher step needs an id, and the
-# Slack step must read yuvee-run-url off it. Missing either half posts to Slack
+# The VIEW IN TESTLEDGER link must be wired: the publisher step needs an id, and the
+# Slack step must read testledger-run-url off it. Missing either half posts to Slack
 # with no results link, and nothing fails — the cell stays green.
-# Derived from the file, not hardcoded. The template emits `id: yuvee`, but the
+# Derived from the file, not hardcoded. The template emits `id: testledger`, but the
 # invariant in workflow-invariants.test.mjs follows whatever id is present — a
 # hand-check that disagreed with it would report FAIL on a correctly wired cell
 # whose publish step had been renamed.
-YID=$(grep -oE 'steps\.[A-Za-z0-9_-]+\.outputs\.yuvee-run-url' "$f" | head -1 | cut -d. -f2)
+YID=$(grep -oE 'steps\.[A-Za-z0-9_-]+\.outputs\.testledger-run-url' "$f" | head -1 | cut -d. -f2)
 if [ -n "$YID" ] && grep -qE "^ +id: [\"']?${YID}[\"']?$" "$f"; then
-  echo "ok: VIEW IN YUVEE link wired (publish step id: ${YID})"
+  echo "ok: VIEW IN TESTLEDGER link wired (publish step id: ${YID})"
 else
-  echo "FAIL: Yuvee run link not wired — the publish step needs an id, and the Slack step must set YUVEE_RUN_URL from that id's yuvee-run-url output"
+  echo "FAIL: TestLedger run link not wired — the publish step needs an id, and the Slack step must set TESTLEDGER_RUN_URL from that id's testledger-run-url output"
 fi
 # The outcome is the other half of the wire, and gets its OWN if/fi — checking it
 # inside the branch above would only ever run it when the URL check had already
@@ -792,17 +792,17 @@ fi
 # the reporter as an empty string and silently disables the warning.
 # The trailing `( *#.*)?` matters: this greps the RAW file, where a trailing
 # YAML comment is still present, while the invariant runs on a comment-stripped
-# view. Without it a perfectly wired `YUVEE_OUTCOME: ... # note` reports FAIL,
+# view. Without it a perfectly wired `TESTLEDGER_OUTCOME: ... # note` reports FAIL,
 # and Step 8 says a cell with any FAIL must not ship.
 # Built once so the bare and quoted forms cannot drift, and spelled as an
 # alternation because grep -E has no portable backreference: an opening quote
 # must be closed by the SAME quote. `( +#.*)?` needs the space — YAML only
 # starts a comment at whitespace, so `}}#ignored` stays part of the value.
 YEXPR='\$\{\{ *steps\.'"${YID}"'\.outcome *\}\}'
-if [ -n "$YID" ] && grep -qE "^ +YUVEE_OUTCOME: (${YEXPR}|\"${YEXPR}\"|'${YEXPR}')( +#.*)?$" "$f"; then
-  echo "ok: Yuvee outcome wired (publish step id: ${YID})"
+if [ -n "$YID" ] && grep -qE "^ +TESTLEDGER_OUTCOME: (${YEXPR}|\"${YEXPR}\"|'${YEXPR}')( +#.*)?$" "$f"; then
+  echo "ok: TestLedger outcome wired (publish step id: ${YID})"
 else
-  echo "FAIL: YUVEE_OUTCOME not wired from steps.${YID:-<publish id>}.outcome — a failed publish would post as a normal run with its report link silently missing"
+  echo "FAIL: TESTLEDGER_OUTCOME not wired from steps.${YID:-<publish id>}.outcome — a failed publish would post as a normal run with its report link silently missing"
 fi
 # The dead boolean must not survive anywhere.
 grep -q 'MOBILE_VIEWPORT' "$f" \
